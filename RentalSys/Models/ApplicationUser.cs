@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
-
+//test
 namespace RentalSys.Models
 {
     public class ApplicationUser : IdentityUser
