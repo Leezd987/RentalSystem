@@ -18,10 +18,10 @@ namespace RentalSys.Models.Entities
 
         [Required(ErrorMessage = "Property title is required")]
         [StringLength(200, ErrorMessage = "Title cannot exceed 200 characters")]
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;  // ✅ Added default value
 
         [Required(ErrorMessage = "Description is required")]
-        public string Description { get; set; }
+        public string Description { get; set; } = string.Empty;  // ✅ Added default value
 
         [Required(ErrorMessage = "Price is required")]
         [DataType(DataType.Currency)]
@@ -30,10 +30,10 @@ namespace RentalSys.Models.Entities
 
         [Required(ErrorMessage = "Address is required")]
         [StringLength(200)]
-        public string Address { get; set; }
+        public string Address { get; set; } = string.Empty;  // ✅ Added default value
 
-        public string Latitude { get; set; }
-        public string Longitude { get; set; }
+        public string? Latitude { get; set; }  // ✅ Made nullable
+        public string? Longitude { get; set; }  // ✅ Made nullable
 
         [Range(0, 10000)]
         public int? AreaSize { get; set; }
@@ -48,10 +48,13 @@ namespace RentalSys.Models.Entities
         public int CategoryId { get; set; }
 
         [ForeignKey("CategoryId")]
-        public Category Category { get; set; }
+        public Category Category { get; set; } = new Category();  // ✅ Initialized
 
         [Required]
-        public string OwnerId { get; set; }
+        public int OwnerId { get; set; }
+
+        [ForeignKey("OwnerId")]
+        public User Owner { get; set; } = new User();  // ✅ Initialized
 
         [Range(0, 9999)]
         public int TotalUnits { get; set; } = 1;
@@ -66,6 +69,6 @@ namespace RentalSys.Models.Entities
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
 
-        public List<PropertyPhoto> Photos { get; set; }
+        public List<PropertyPhoto> Photos { get; set; } = new List<PropertyPhoto>();  // ✅ Initialized
     }
 }

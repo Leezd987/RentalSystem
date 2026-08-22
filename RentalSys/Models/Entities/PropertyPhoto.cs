@@ -12,14 +12,16 @@ namespace RentalSys.Models.Entities
         public int PropertyId { get; set; }
 
         [ForeignKey("PropertyId")]
-        public Property Property { get; set; }
+        public Property Property { get; set; } = new Property();  // ✅ Initialized
 
         [Required]
-        public string ImageUrl { get; set; }
+        public string ImageUrl { get; set; } = string.Empty;  // ✅ Added default value
 
-        public string ThumbnailUrl { get; set; }
+        public string? ThumbnailUrl { get; set; }  // ✅ Made nullable
+
         public bool IsPrimary { get; set; } = false;
         public int DisplayOrder { get; set; } = 0;
+
         public DateTime UploadedAt { get; set; } = DateTime.Now;
     }
 }
