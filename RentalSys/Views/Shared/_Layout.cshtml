@@ -26,8 +26,22 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
+                        <!-- ========================================== -->
+                        <!-- ADDED: Categories and Properties Links    -->
+                        <!-- ========================================== -->
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Categories" asp-action="Index">Categories</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Properties" asp-action="Index">Properties</a>
+                        </li>
                     </ul>
-                    <partial name="_LoginPartial" />
+                    <!-- ========================================== -->
+                    <!-- DISABLED: LoginPartial (Identity removed)  -->
+                    <!-- Teammate will re-enable when manual auth  -->
+                    <!-- is implemented                           -->
+                    <!-- ========================================== -->
+                    @* <partial name="_LoginPartial" /> *@
                 </div>
             </div>
         </nav>
