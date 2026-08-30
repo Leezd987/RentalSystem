@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using RentalSys.Data;
 using RentalSys.Models.Entities;
@@ -38,7 +40,7 @@ namespace RentalSys.Controllers
                 .Include(c => c.SubCategories)
                 .Include(c => c.Properties)
                 .FirstOrDefaultAsync(m => m.Id == id);
-            
+
             if (category == null)
             {
                 return NotFound();
@@ -52,26 +54,78 @@ namespace RentalSys.Controllers
         {
             ViewBag.ParentCategories = _context.Categories
                 .Where(c => c.ParentCategoryId == null)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id.ToString(),
+                    Text = c.Name
+                })
                 .ToList();
             return View();
         }
 
-        // POST: Categories/Create
+        // POST: Categories/Create - FIXED VERSION
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Name,Description,ParentCategoryId,DisplayOrder,IsActive")] Category category)
+        public async Task<IActionResult> Create([Bind("Name,Description,ParentCategoryId,DisplayOrder,IsActive")] Category category, IFormFile IconImage)
         {
-            if (ModelState.IsValid)
+            Console.WriteLine("=== CREATE METHOD CALLED ===");
+            Console.WriteLine($"Name: {category.Name}");
+            Console.WriteLine($"ParentCategoryId: {category.ParentCategoryId}");
+            Console.WriteLine($"IsActive: {category.IsActive}");
+            Console.WriteLine($"ModelState IsValid: {ModelState.IsValid}");
+
+            if (!ModelState.IsValid)
             {
+                var errors = ModelState.Values.SelectMany(v => v.Errors);
+                foreach (var error in errors)
+                {
+                    Console.WriteLine("ERROR: " + error.ErrorMessage);
+                }
+                Console.WriteLine("ModelState is INVALID - Returning to view");
+            }
+
+            if (ModelState.IsValid && category != null)
+            {
+                Console.WriteLine("ModelState is VALID - Saving...");
+
+                // Handle image upload
+                if (IconImage != null && IconImage.Length > 0)
+                {
+                    var fileName = Guid.NewGuid().ToString() + Path.GetExtension(IconImage.FileName);
+                    var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/categories", fileName);
+
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await IconImage.CopyToAsync(stream);
+                    }
+
+                    category.IconImageUrl = "/images/categories/" + fileName;
+                    Console.WriteLine("Image saved: " + category.IconImageUrl);
+                }
+
                 category.CreatedAt = DateTime.Now;
                 category.UpdatedAt = DateTime.Now;
+
+                Console.WriteLine("Adding to context...");
                 _context.Add(category);
+
+                Console.WriteLine("Saving to database...");
                 await _context.SaveChangesAsync();
+
+                Console.WriteLine("SAVED SUCCESSFULLY!");
                 return RedirectToAction(nameof(Index));
             }
+
+            Console.WriteLine("Returning to view with errors...");
             ViewBag.ParentCategories = _context.Categories
                 .Where(c => c.ParentCategoryId == null)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id.ToString(),
+                    Text = c.Name
+                })
                 .ToList();
+
             return View(category);
         }
 
@@ -90,6 +144,11 @@ namespace RentalSys.Controllers
             }
             ViewBag.ParentCategories = _context.Categories
                 .Where(c => c.ParentCategoryId == null && c.Id != id)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id.ToString(),
+                    Text = c.Name
+                })
                 .ToList();
             return View(category);
         }
@@ -97,7 +156,7 @@ namespace RentalSys.Controllers
         // POST: Categories/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,ParentCategoryId,DisplayOrder,IsActive")] Category category)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,ParentCategoryId,DisplayOrder,IsActive,CreatedAt,IconImageUrl")] Category category, IFormFile IconImage)
         {
             if (id != category.Id)
             {
@@ -108,6 +167,32 @@ namespace RentalSys.Controllers
             {
                 try
                 {
+                    // Handle image upload
+                    if (IconImage != null && IconImage.Length > 0)
+                    {
+                        // Delete old image if exists
+                        if (!string.IsNullOrEmpty(category.IconImageUrl))
+                        {
+                            var oldFilePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", category.IconImageUrl.TrimStart('/'));
+                            if (System.IO.File.Exists(oldFilePath))
+                            {
+                                System.IO.File.Delete(oldFilePath);
+                            }
+                        }
+
+                        // Save new image
+                        var fileName = Guid.NewGuid().ToString() + Path.GetExtension(IconImage.FileName);
+                        var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/categories", fileName);
+
+                        using (var stream = new FileStream(filePath, FileMode.Create))
+                        {
+                            await IconImage.CopyToAsync(stream);
+                        }
+
+                        category.IconImageUrl = "/images/categories/" + fileName;
+                        Console.WriteLine("Image updated: " + category.IconImageUrl);
+                    }
+
                     category.UpdatedAt = DateTime.Now;
                     _context.Update(category);
                     await _context.SaveChangesAsync();
@@ -125,9 +210,16 @@ namespace RentalSys.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
+
             ViewBag.ParentCategories = _context.Categories
                 .Where(c => c.ParentCategoryId == null && c.Id != id)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id.ToString(),
+                    Text = c.Name
+                })
                 .ToList();
+
             return View(category);
         }
 
@@ -143,7 +235,7 @@ namespace RentalSys.Controllers
                 .Include(c => c.SubCategories)
                 .Include(c => c.Properties)
                 .FirstOrDefaultAsync(m => m.Id == id);
-            
+
             if (category == null)
             {
                 return NotFound();

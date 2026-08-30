@@ -9,7 +9,7 @@
 <hr />
 <div class="row">
     <div class="col-md-6">
-        <form asp-action="Edit">
+        <form asp-action="Edit" enctype="multipart/form-data">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="Id" />
             <input type="hidden" asp-for="CreatedAt" />
@@ -24,6 +24,19 @@
                 <label asp-for="Description" class="control-label"></label>
                 <textarea asp-for="Description" class="form-control" rows="3"></textarea>
                 <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="control-label">Category Icon Image</label>
+                <input type="file" name="IconImage" class="form-control" accept="image/*" />
+                <small class="text-muted">Upload a PNG or JPG image (max 5MB)</small>
+                @if (!string.IsNullOrEmpty(Model.IconImageUrl))
+                {
+                    <div class="mt-2">
+                        <img src="@Model.IconImageUrl" alt="Current Icon" style="max-width:100px; max-height:100px;" />
+                        <p class="text-muted small">Current image</p>
+                    </div>
+                }
             </div>
 
             <div class="form-group mb-3">
@@ -54,5 +67,7 @@
 </div>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }

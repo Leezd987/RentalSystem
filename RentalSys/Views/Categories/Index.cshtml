@@ -13,11 +13,12 @@
 <table class="table table-striped">
     <thead>
         <tr>
+            <th>Icon</th>
             <th>Name</th>
             <th>Description</th>
-            <th>Status</th>
+            <th>Parent Category</th>
             <th>Sub-Categories</th>
-            <th>Properties</th>
+            <th>Status</th>
             <th>Actions</th>
         </tr>
     </thead>
@@ -25,8 +26,44 @@
         @foreach (var item in Model)
         {
             <tr>
+                <td>
+                    @if (!string.IsNullOrEmpty(item.IconImageUrl))
+                    {
+                        <img src="@item.IconImageUrl" alt="@item.Name" style="width:50px; height:50px; object-fit:cover; border-radius:5px;" />
+                    }
+                    else
+                    {
+                        <span class="text-muted">No icon</span>
+                    }
+                </td>
                 <td>@Html.DisplayFor(modelItem => item.Name)</td>
                 <td>@Html.DisplayFor(modelItem => item.Description)</td>
+                <td>
+                    @if (item.ParentCategory != null)
+                    {
+                        @item.ParentCategory.Name
+                    }
+                    else
+                    {
+                        <span class="text-muted">Top Level</span>
+                    }
+                </td>
+                <td>
+                    @if (item.SubCategories != null && item.SubCategories.Any())
+                    {
+                        <span class="badge bg-primary">@item.SubCategories.Count</span>
+                        <ul>
+                            @foreach (var sub in item.SubCategories)
+                            {
+                                <li>@sub.Name</li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <span class="text-muted">None</span>
+                    }
+                </td>
                 <td>
                     @if (item.IsActive)
                     {
@@ -37,8 +74,6 @@
                         <span class="badge bg-danger">Inactive</span>
                     }
                 </td>
-                <td>@item.SubCategories?.Count</td>
-                <td>@item.Properties?.Count</td>
                 <td>
                     <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Edit</a>
                     <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
