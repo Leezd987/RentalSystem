@@ -1,0 +1,70 @@
+﻿@model IEnumerable<RentalSys.Models.Entities.Order>
+
+@{
+    ViewData["Title"] = "My Bookings";
+}
+
+<h1>My Bookings</h1>
+
+<p>
+    <a asp-action="Addresses" class="btn btn-outline-secondary">Manage Shipping Addresses</a>
+</p>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (!Model.Any())
+{
+    <p>You have no bookings yet.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Order #</th>
+                <th>Property</th>
+                <th>Period</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.OrderNumber</td>
+                    <td>@item.Property?.Title</td>
+                    <td>@item.StartDate.ToShortDateString() - @item.EndDate.ToShortDateString()</td>
+                    <td>@item.TotalAmount.ToString("C")</td>
+                    <td>
+                        @{
+                            var badgeClass = item.Status switch
+                            {
+                                RentalSys.Models.Entities.OrderStatus.Pending => "bg-warning text-dark",
+                                RentalSys.Models.Entities.OrderStatus.Confirmed => "bg-success",
+                                RentalSys.Models.Entities.OrderStatus.Completed => "bg-primary",
+                                RentalSys.Models.Entities.OrderStatus.Cancelled => "bg-secondary",
+                                RentalSys.Models.Entities.OrderStatus.Rejected => "bg-danger",
+                                _ => "bg-secondary"
+                            };
+                        }
+                        <span class="badge @badgeClass">@item.Status</span>
+                    </td>
+                    <td>@item.PaymentStatus</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,0 +1,75 @@
+﻿@using RentalSys.Models.Entities
+@{
+    ViewData["Title"] = "Checkout";
+    var property = (Property)ViewBag.Property;
+    var addresses = (List<ShippingAddress>)ViewBag.Addresses;
+}
+
+<h1>Checkout</h1>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h5 class="card-title">@property.Title</h5>
+        <p class="card-text">@property.Address</p>
+        <p class="card-text">@property.Price.ToString("C") / day &middot; @property.AvailableUnits unit(s) available</p>
+    </div>
+</div>
+
+@if (!ViewContext.ModelState.IsValid)
+{
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            @foreach (var error in ViewContext.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <li>@error.ErrorMessage</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (!addresses.Any())
+{
+    <div class="alert alert-warning">
+        You don't have a shipping address on file yet.
+        <a asp-action="CreateAddress">Add one first</a>, then come back to book.
+    </div>
+}
+else
+{
+    <form asp-action="Checkout" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="propertyId" value="@property.Id" />
+
+        <div class="mb-3">
+            <label class="form-label">Shipping Address</label>
+            <select name="shippingAddressId" class="form-select" required>
+                @foreach (var a in addresses)
+                {
+                    <option value="@a.Id">@a.FullName - @a.AddressLine1, @a.City @(a.IsDefault ? "(Default)" : "")</option>
+                }
+            </select>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Start Date</label>
+                <input type="date" name="startDate" class="form-control" required />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">End Date</label>
+                <input type="date" name="endDate" class="form-control" required />
+            </div>
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Units</label>
+                <input type="number" name="units" class="form-control" value="1" min="1" max="@property.AvailableUnits" />
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Notes (optional)</label>
+            <textarea name="notes" class="form-control" rows="2"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Confirm Booking</button>
+    </form>
+}

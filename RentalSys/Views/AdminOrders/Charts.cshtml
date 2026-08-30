@@ -1,0 +1,106 @@
+﻿@{
+    ViewData["Title"] = "Sales Reports";
+}
+
+<h1>Sales Reports</h1>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Total Revenue (Paid Orders)</h6>
+                <h3 id="totalRevenue">-</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h6 class="text-muted">Total Orders</h6>
+                <h3 id="totalOrders">-</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mb-4">
+        <div class="card">
+            <div class="card-header">Daily Sales (Last 30 Days)</div>
+            <div class="card-body">
+                <canvas id="dailySalesChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">Orders by Status</div>
+            <div class="card-body">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">Top Properties by Revenue</div>
+            <div class="card-body">
+                <canvas id="topPropertiesChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+    <script>
+        fetch('/Admin/Orders/ChartData')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('totalRevenue').innerText =
+                    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(data.totalRevenue);
+                document.getElementById('totalOrders').innerText = data.totalOrders;
+
+                new Chart(document.getElementById('dailySalesChart'), {
+                    type: 'line',
+                    data: {
+                        labels: data.dailySales.map(d => d.date),
+                        datasets: [{
+                            label: 'Revenue',
+                            data: data.dailySales.map(d => d.total),
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13,110,253,0.15)',
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    }
+                });
+
+                new Chart(document.getElementById('statusChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.statusBreakdown.map(d => d.status),
+                        datasets: [{
+                            data: data.statusBreakdown.map(d => d.count),
+                            backgroundColor: ['#ffc107', '#198754', '#6c757d', '#dc3545', '#0d6efd']
+                        }]
+                    }
+                });
+
+                new Chart(document.getElementById('topPropertiesChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.topProperties.map(d => d.property),
+                        datasets: [{
+                            label: 'Revenue',
+                            data: data.topProperties.map(d => d.revenue),
+                            backgroundColor: '#0d6efd'
+                        }]
+                    },
+                    options: { indexAxis: 'y' }
+                });
+            });
+    </script>
+}

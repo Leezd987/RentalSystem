@@ -1,0 +1,76 @@
+﻿@model IEnumerable<RentalSys.Models.Entities.Order>
+@using RentalSys.Models.Entities
+
+@{
+    ViewData["Title"] = "Booking Management";
+    OrderStatus? selected = ViewBag.SelectedStatus;
+    var counts = (Dictionary<OrderStatus, int>)ViewBag.StatusCounts;
+}
+
+<h1>Booking Management</h1>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<p>
+    <a asp-action="Charts" class="btn btn-outline-primary">View Sales Charts</a>
+</p>
+
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(selected == null ? "active" : "")" asp-action="Index">All (@counts.Values.Sum())</a>
+    </li>
+    @foreach (OrderStatus s in Enum.GetValues(typeof(OrderStatus)))
+    {
+        <li class="nav-item">
+            <a class="nav-link @(selected == s ? "active" : "")" asp-action="Index" asp-route-status="@s">
+                @s (@(counts.ContainsKey(s) ? counts[s] : 0))
+            </a>
+        </li>
+    }
+</ul>
+
+@if (!Model.Any())
+{
+    <p>No bookings found.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Order #</th>
+                <th>Tenant</th>
+                <th>Property</th>
+                <th>Period</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.OrderNumber</td>
+                    <td>@item.Tenant?.FullName</td>
+                    <td>@item.Property?.Title</td>
+                    <td>@item.StartDate.ToShortDateString() - @item.EndDate.ToShortDateString()</td>
+                    <td>@item.TotalAmount.ToString("C")</td>
+                    <td><span class="badge bg-info text-dark">@item.Status</span></td>
+                    <td>@item.PaymentStatus</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

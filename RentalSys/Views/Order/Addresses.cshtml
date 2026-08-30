@@ -1,0 +1,59 @@
+﻿@model IEnumerable<RentalSys.Models.Entities.ShippingAddress>
+
+@{
+    ViewData["Title"] = "Shipping Addresses";
+}
+
+<h1>My Shipping Addresses</h1>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<p>
+    <a asp-action="CreateAddress" class="btn btn-primary">Add New Address</a>
+</p>
+
+@if (!Model.Any())
+{
+    <p>You haven't added any shipping addresses yet.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Address</th>
+                <th>Phone</th>
+                <th>Default</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td>@a.FullName</td>
+                    <td>@a.AddressLine1, @a.City, @a.State @a.PostalCode, @a.Country</td>
+                    <td>@a.PhoneNumber</td>
+                    <td>
+                        @if (a.IsDefault)
+                        {
+                            <span class="badge bg-success">Default</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="EditAddress" asp-route-id="@a.Id" class="btn btn-sm btn-warning">Edit</a>
+                        <form asp-action="DeleteAddress" asp-route-id="@a.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Delete this address?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

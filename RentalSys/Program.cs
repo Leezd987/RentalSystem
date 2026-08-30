@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RentalSys.Data;
 using RentalSys.Models;
+using RentalSys.Services;
 
 
 
@@ -27,6 +28,21 @@ namespace RentalSys
             builder.Services.AddControllersWithViews();
             builder.Services.AddRazorPages();
 
+            // ORDERING / BOOKING MANAGEMENT (added)
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddDistributedMemoryCache();
+            builder.Services.AddSession(options =>
+            {
+                options.IdleTimeout = TimeSpan.FromHours(8);
+                options.Cookie.HttpOnly = true;
+            });
+
+            builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+            builder.Services.AddScoped<IOrderService, OrderService>();
+            builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
+            builder.Services.AddScoped<IEmailService, EmailService>();
+            builder.Services.AddScoped<ISmsService, SmsService>();
+
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.
@@ -39,6 +55,8 @@ namespace RentalSys
                 app.UseExceptionHandler("/Home/Error");
             }
             app.UseRouting();
+
+            app.UseSession();
 
             app.UseAuthorization();
 

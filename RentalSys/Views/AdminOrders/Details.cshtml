@@ -1,0 +1,104 @@
+﻿@model RentalSys.Models.Entities.Order
+@using RentalSys.Models.Entities
+
+@{
+    ViewData["Title"] = "Booking Details (Admin)";
+}
+
+<h1>Booking #@Model.OrderNumber</h1>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="row">
+    <div class="col-md-7">
+        <dl class="row">
+            <dt class="col-sm-4">Tenant</dt>
+            <dd class="col-sm-8">@Model.Tenant?.FullName (@Model.Tenant?.Email)</dd>
+
+            <dt class="col-sm-4">Property</dt>
+            <dd class="col-sm-8">@Model.Property?.Title</dd>
+
+            <dt class="col-sm-4">Period</dt>
+            <dd class="col-sm-8">@Model.StartDate.ToShortDateString() - @Model.EndDate.ToShortDateString()</dd>
+
+            <dt class="col-sm-4">Units</dt>
+            <dd class="col-sm-8">@Model.Units</dd>
+
+            <dt class="col-sm-4">Total Amount</dt>
+            <dd class="col-sm-8">@Model.TotalAmount.ToString("C")</dd>
+
+            <dt class="col-sm-4">Status</dt>
+            <dd class="col-sm-8"><span class="badge bg-info text-dark">@Model.Status</span></dd>
+
+            <dt class="col-sm-4">Payment Status</dt>
+            <dd class="col-sm-8"><span class="badge bg-secondary">@Model.PaymentStatus</span></dd>
+
+            @if (Model.ShippingAddress != null)
+            {
+                <dt class="col-sm-4">Shipping Address</dt>
+                <dd class="col-sm-8">
+                    @Model.ShippingAddress.FullName, @Model.ShippingAddress.AddressLine1,
+                    @Model.ShippingAddress.City, @Model.ShippingAddress.State @Model.ShippingAddress.PostalCode,
+                    @Model.ShippingAddress.Country
+                </dd>
+            }
+        </dl>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header">Update Status</div>
+            <div class="card-body">
+                <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">New Status</label>
+                        <select name="newStatus" class="form-select">
+                            @foreach (OrderStatus s in Enum.GetValues(typeof(OrderStatus)))
+                            {
+                                if (s == Model.Status)
+                                {
+                                    <option value="@s" selected>@s</option>
+                                }
+                                else
+                                {
+                                    <option value="@s">@s</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes (optional)</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Status</button>
+                </form>
+                <p class="text-muted mt-2 mb-0"><small>The tenant will be notified by SMS when the status changes.</small></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.StatusHistory != null && Model.StatusHistory.Any())
+{
+    <h4 class="mt-4">History</h4>
+    <ul class="list-group">
+        @foreach (var h in Model.StatusHistory.OrderByDescending(h => h.ChangedAt))
+        {
+            <li class="list-group-item">
+                @h.ChangedAt.ToString("g") — @h.OldStatus → @h.NewStatus
+                @if (!string.IsNullOrEmpty(h.Notes))
+                {
+                    <span class="text-muted">(@h.Notes)</span>
+                }
+            </li>
+        }
+    </ul>
+}
