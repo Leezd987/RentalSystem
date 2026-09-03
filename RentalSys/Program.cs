@@ -3,8 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using RentalSys.Data;
 using RentalSys.Models;
 
-
-
 namespace RentalSys
 {
     public class Program
@@ -19,10 +17,7 @@ namespace RentalSys
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(connectionString));
 
-            // Change IdentityUser to ApplicationUser
-            builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
-                options.SignIn.RequireConfirmedAccount = false)  // Set to false for development
-                .AddEntityFrameworkStores<ApplicationDbContext>();
+            // Identity disabled - using simple authentication later
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddRazorPages();

@@ -10,6 +10,17 @@
     <a asp-action="Create" class="btn btn-primary">Create New</a>
 </p>
 
+<div class="row mb-3">
+    <div class="col-md-6">
+        <input type="text" id="searchInput" class="form-control" placeholder="Search categories..." />
+    </div>
+    <div class="col-md-6 text-end">
+        <span id="loadingSpinner" style="display:none; color:blue;">Searching...</span>
+    </div>
+</div>
+
+<div id="categoryTableContainer">
+
 <table class="table table-striped">
     <thead>
         <tr>
@@ -83,3 +94,33 @@
         }
     </tbody>
 </table>
+</div>
+
+@section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#searchInput').on('keyup', function() {
+                var searchTerm = $(this).val();
+
+                if (searchTerm.length >= 2 || searchTerm.length === 0) {
+                    $('#loadingSpinner').show();
+
+                    $.ajax({
+                        url: '@Url.Action("Search", "Categories")',
+                        type: 'GET',
+                        data: { term: searchTerm },
+                        success: function(result) {
+                            $('#categoryTableContainer').html(result);
+                            $('#loadingSpinner').hide();
+                        },
+                        error: function() {
+                            $('#loadingSpinner').hide();
+                            alert('Error searching categories');
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+}

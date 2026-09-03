@@ -18,10 +18,10 @@ namespace RentalSys.Models.Entities
 
         [Required(ErrorMessage = "Property title is required")]
         [StringLength(200, ErrorMessage = "Title cannot exceed 200 characters")]
-        public string Title { get; set; } = string.Empty;  // ✅ Added default value
+        public string Title { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Description is required")]
-        public string Description { get; set; } = string.Empty;  // ✅ Added default value
+        public string Description { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Price is required")]
         [DataType(DataType.Currency)]
@@ -30,10 +30,10 @@ namespace RentalSys.Models.Entities
 
         [Required(ErrorMessage = "Address is required")]
         [StringLength(200)]
-        public string Address { get; set; } = string.Empty;  // ✅ Added default value
+        public string Address { get; set; } = string.Empty;
 
-        public string? Latitude { get; set; }  // ✅ Made nullable
-        public string? Longitude { get; set; }  // ✅ Made nullable
+        public string? Latitude { get; set; }
+        public string? Longitude { get; set; }
 
         [Range(0, 10000)]
         public int? AreaSize { get; set; }
@@ -48,13 +48,9 @@ namespace RentalSys.Models.Entities
         public int CategoryId { get; set; }
 
         [ForeignKey("CategoryId")]
-        public Category Category { get; set; } = new Category();  // ✅ Initialized
+        public Category Category { get; set; } = new Category();
 
-        [Required]
-        public int OwnerId { get; set; }
-
-        [ForeignKey("OwnerId")]
-        public User Owner { get; set; } = new User();  // ✅ Initialized
+        public string? OwnerId { get; set; }   // ? CHANGED: Made optional
 
         [Range(0, 9999)]
         public int TotalUnits { get; set; } = 1;
@@ -66,9 +62,9 @@ namespace RentalSys.Models.Entities
         public bool IsFeatured { get; set; } = false;
         public int ViewCount { get; set; } = 0;
 
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
-        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-        public List<PropertyPhoto> Photos { get; set; } = new List<PropertyPhoto>();  // ✅ Initialized
+        public List<PropertyPhoto> Photos { get; set; } = new List<PropertyPhoto>();
     }
 }

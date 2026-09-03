@@ -28,6 +28,35 @@ namespace RentalSys.Controllers
             return View(categories);
         }
 
+        // GET: Categories/Search
+        public async Task<IActionResult> Search(string term)
+        {
+            try
+            {
+                var categories = await _context.Categories
+                    .Include(c => c.SubCategories)
+                    .Include(c => c.Properties)
+                    .Where(c => c.ParentCategoryId == null)
+                    .OrderBy(c => c.DisplayOrder)
+                    .ToListAsync();
+
+                if (!string.IsNullOrEmpty(term))
+                {
+                    categories = categories
+                        .Where(c => c.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                                    (c.Description != null && c.Description.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                        .ToList();
+                }
+
+                return PartialView("_CategoryTablePartial", categories);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("ERROR in Search: " + ex.Message);
+                return PartialView("_CategoryTablePartial", new List<Category>());
+            }
+        }
+
         // GET: Categories/Details/5
         public async Task<IActionResult> Details(int? id)
         {

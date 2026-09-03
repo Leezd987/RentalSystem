@@ -20,7 +20,6 @@ namespace RentalSys.Controllers
             var properties = await _context.Properties
                 .Include(p => p.Category)
                 .Include(p => p.Photos)
-                .Include(p => p.Owner)
                 .ToListAsync();
             return View(properties);
         }
@@ -36,7 +35,6 @@ namespace RentalSys.Controllers
             var property = await _context.Properties
                 .Include(p => p.Category)
                 .Include(p => p.Photos)
-                .Include(p => p.Owner)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (property == null)
@@ -51,25 +49,23 @@ namespace RentalSys.Controllers
         public IActionResult Create()
         {
             ViewBag.Categories = _context.Categories.Where(c => c.IsActive).ToList();
-            ViewBag.Owners = _context.Users.Where(u => u.Role == "Owner" && u.IsActive).ToList();
             return View();
         }
 
         // POST: Properties/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Title,Description,Price,Address,Latitude,Longitude,AreaSize,Bedrooms,Bathrooms,CategoryId,OwnerId,TotalUnits,AvailableUnits,Status,IsFeatured")] Property property)
+        public async Task<IActionResult> Create([Bind("Title,Description,Price,Address,Latitude,Longitude,AreaSize,Bedrooms,Bathrooms,CategoryId,TotalUnits,AvailableUnits,Status,IsFeatured")] Property property)
         {
             if (ModelState.IsValid)
             {
-                property.CreatedAt = DateTime.Now;
-                property.UpdatedAt = DateTime.Now;
+                property.CreatedAt = DateTime.UtcNow;
+                property.UpdatedAt = DateTime.UtcNow;
                 _context.Add(property);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             }
             ViewBag.Categories = _context.Categories.Where(c => c.IsActive).ToList();
-            ViewBag.Owners = _context.Users.Where(u => u.Role == "Owner" && u.IsActive).ToList();
             return View(property);
         }
 
@@ -87,14 +83,13 @@ namespace RentalSys.Controllers
                 return NotFound();
             }
             ViewBag.Categories = _context.Categories.Where(c => c.IsActive).ToList();
-            ViewBag.Owners = _context.Users.Where(u => u.Role == "Owner" && u.IsActive).ToList();
             return View(property);
         }
 
         // POST: Properties/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Title,Description,Price,Address,Latitude,Longitude,AreaSize,Bedrooms,Bathrooms,CategoryId,OwnerId,TotalUnits,AvailableUnits,Status,IsFeatured,CreatedAt")] Property property)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Title,Description,Price,Address,Latitude,Longitude,AreaSize,Bedrooms,Bathrooms,CategoryId,TotalUnits,AvailableUnits,Status,IsFeatured,CreatedAt")] Property property)
         {
             if (id != property.Id)
             {
@@ -105,7 +100,7 @@ namespace RentalSys.Controllers
             {
                 try
                 {
-                    property.UpdatedAt = DateTime.Now;
+                    property.UpdatedAt = DateTime.UtcNow;
                     _context.Update(property);
                     await _context.SaveChangesAsync();
                 }
@@ -123,7 +118,6 @@ namespace RentalSys.Controllers
                 return RedirectToAction(nameof(Index));
             }
             ViewBag.Categories = _context.Categories.Where(c => c.IsActive).ToList();
-            ViewBag.Owners = _context.Users.Where(u => u.Role == "Owner" && u.IsActive).ToList();
             return View(property);
         }
 
@@ -138,7 +132,6 @@ namespace RentalSys.Controllers
             var property = await _context.Properties
                 .Include(p => p.Category)
                 .Include(p => p.Photos)
-                .Include(p => p.Owner)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (property == null)
