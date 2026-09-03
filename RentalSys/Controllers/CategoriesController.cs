@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using RentalSys.Data;
+using RentalSys.Models;
 using RentalSys.Models.Entities;
 
 namespace RentalSys.Controllers
@@ -92,31 +93,13 @@ namespace RentalSys.Controllers
             return View();
         }
 
-        // POST: Categories/Create - FIXED VERSION
+        // POST: Categories/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,Description,ParentCategoryId,DisplayOrder,IsActive")] Category category, IFormFile IconImage)
         {
-            Console.WriteLine("=== CREATE METHOD CALLED ===");
-            Console.WriteLine($"Name: {category.Name}");
-            Console.WriteLine($"ParentCategoryId: {category.ParentCategoryId}");
-            Console.WriteLine($"IsActive: {category.IsActive}");
-            Console.WriteLine($"ModelState IsValid: {ModelState.IsValid}");
-
-            if (!ModelState.IsValid)
-            {
-                var errors = ModelState.Values.SelectMany(v => v.Errors);
-                foreach (var error in errors)
-                {
-                    Console.WriteLine("ERROR: " + error.ErrorMessage);
-                }
-                Console.WriteLine("ModelState is INVALID - Returning to view");
-            }
-
             if (ModelState.IsValid && category != null)
             {
-                Console.WriteLine("ModelState is VALID - Saving...");
-
                 // Handle image upload
                 if (IconImage != null && IconImage.Length > 0)
                 {
@@ -129,23 +112,15 @@ namespace RentalSys.Controllers
                     }
 
                     category.IconImageUrl = "/images/categories/" + fileName;
-                    Console.WriteLine("Image saved: " + category.IconImageUrl);
                 }
 
-                category.CreatedAt = DateTime.Now;
-                category.UpdatedAt = DateTime.Now;
-
-                Console.WriteLine("Adding to context...");
+                category.CreatedAt = DateTime.UtcNow;
+                category.UpdatedAt = DateTime.UtcNow;
                 _context.Add(category);
-
-                Console.WriteLine("Saving to database...");
                 await _context.SaveChangesAsync();
-
-                Console.WriteLine("SAVED SUCCESSFULLY!");
                 return RedirectToAction(nameof(Index));
             }
 
-            Console.WriteLine("Returning to view with errors...");
             ViewBag.ParentCategories = _context.Categories
                 .Where(c => c.ParentCategoryId == null)
                 .Select(c => new SelectListItem
@@ -219,10 +194,9 @@ namespace RentalSys.Controllers
                         }
 
                         category.IconImageUrl = "/images/categories/" + fileName;
-                        Console.WriteLine("Image updated: " + category.IconImageUrl);
                     }
 
-                    category.UpdatedAt = DateTime.Now;
+                    category.UpdatedAt = DateTime.UtcNow;
                     _context.Update(category);
                     await _context.SaveChangesAsync();
                 }
@@ -285,6 +259,36 @@ namespace RentalSys.Controllers
             }
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
+        }
+
+        // POST: Categories/UpdateOrder
+        [HttpPost]
+        public async Task<IActionResult> UpdateOrder([FromBody] List<CategoryOrderDto> orders)
+        {
+            if (orders == null || !orders.Any())
+            {
+                return BadRequest("No orders provided");
+            }
+
+            try
+            {
+                foreach (var item in orders)
+                {
+                    var category = await _context.Categories.FindAsync(item.Id);
+                    if (category != null)
+                    {
+                        category.DisplayOrder = item.Order;
+                        category.UpdatedAt = DateTime.UtcNow;
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                return Ok();
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error updating order: {ex.Message}");
+            }
         }
 
         private bool CategoryExists(int id)

@@ -20,86 +20,116 @@
 </div>
 
 <div id="categoryTableContainer">
-
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Icon</th>
-            <th>Name</th>
-            <th>Description</th>
-            <th>Parent Category</th>
-            <th>Sub-Categories</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
-        {
+    <table class="table table-striped" id="categoryTable">
+        <thead>
             <tr>
-                <td>
-                    @if (!string.IsNullOrEmpty(item.IconImageUrl))
-                    {
-                        <img src="@item.IconImageUrl" alt="@item.Name" style="width:50px; height:50px; object-fit:cover; border-radius:5px;" />
-                    }
-                    else
-                    {
-                        <span class="text-muted">No icon</span>
-                    }
-                </td>
-                <td>@Html.DisplayFor(modelItem => item.Name)</td>
-                <td>@Html.DisplayFor(modelItem => item.Description)</td>
-                <td>
-                    @if (item.ParentCategory != null)
-                    {
-                        @item.ParentCategory.Name
-                    }
-                    else
-                    {
-                        <span class="text-muted">Top Level</span>
-                    }
-                </td>
-                <td>
-                    @if (item.SubCategories != null && item.SubCategories.Any())
-                    {
-                        <span class="badge bg-primary">@item.SubCategories.Count</span>
-                        <ul>
-                            @foreach (var sub in item.SubCategories)
-                            {
-                                <li>@sub.Name</li>
-                            }
-                        </ul>
-                    }
-                    else
-                    {
-                        <span class="text-muted">None</span>
-                    }
-                </td>
-                <td>
-                    @if (item.IsActive)
-                    {
-                        <span class="badge bg-success">Active</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-danger">Inactive</span>
-                    }
-                </td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Edit</a>
-                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
-                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Delete</a>
-                </td>
+                <th style="width:40px;">Order</th>
+                <th>Icon</th>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Parent Category</th>
+                <th>Sub-Categories</th>
+                <th>Status</th>
+                <th>Actions</th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody id="categoryList">
+            @foreach (var item in Model)
+            {
+                <tr data-id="@item.Id">
+                    <td>
+                        <span class="drag-handle" style="cursor:grab; font-size:20px;">&#9776;</span>
+                    </td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(item.IconImageUrl))
+                        {
+                            <img src="@item.IconImageUrl" alt="@item.Name" style="width:50px; height:50px; object-fit:cover; border-radius:5px;" />
+                        }
+                        else
+                        {
+                            <span class="text-muted">No icon</span>
+                        }
+                    </td>
+                    <td>@Html.DisplayFor(modelItem => item.Name)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Description)</td>
+                    <td>
+                        @if (item.ParentCategory != null)
+                        {
+                            @item.ParentCategory.Name
+                        }
+                        else
+                        {
+                            <span class="text-muted">Top Level</span>
+                        }
+                    </td>
+                    <td>
+                        @if (item.SubCategories != null && item.SubCategories.Any())
+                        {
+                            <span class="badge bg-primary">@item.SubCategories.Count</span>
+                            <ul>
+                                @foreach (var sub in item.SubCategories)
+                                {
+                                    <li>@sub.Name</li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <span class="text-muted">None</span>
+                        }
+                    </td>
+                    <td>
+                        @if (item.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Inactive</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Edit</a>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>
 
 @section Scripts {
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script>
         $(document).ready(function() {
+            // Make rows sortable
+            $("#categoryList").sortable({
+                handle: ".drag-handle",
+                update: function(event, ui) {
+                    var order = [];
+                    $('#categoryList tr').each(function(index) {
+                        order.push({
+                            id: $(this).data('id'),
+                            order: index
+                        });
+                    });
+
+                    $.ajax({
+                        url: '@Url.Action("UpdateOrder", "Categories")',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(order),
+                        success: function() {
+                            $('#loadingSpinner').text('Order updated!').show().fadeOut(2000);
+                        },
+                        error: function() {
+                            alert('Error updating order');
+                        }
+                    });
+                }
+            });
+
+            // Search function
             $('#searchInput').on('keyup', function() {
                 var searchTerm = $(this).val();
 
