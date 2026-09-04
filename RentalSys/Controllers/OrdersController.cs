@@ -235,7 +235,7 @@ namespace RentalSys.Controllers
             return RedirectToAction(nameof(Addresses));
         }
 
-        private async Task ClearExistingDefaultAsync(int userId)
+        private async Task ClearExistingDefaultAsync(string userId)
         {
             var defaults = await _context.ShippingAddresses
                 .Where(a => a.UserId == userId && a.IsDefault)

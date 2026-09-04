@@ -9,10 +9,10 @@ namespace RentalSys.Models.Entities
         public int Id { get; set; }
 
         [Required]
-        public int UserId { get; set; }
+        public string UserId { get; set; } = string.Empty;
 
         [ForeignKey("UserId")]
-        public User User { get; set; } = new User();
+        public RentalSys.Models.ApplicationUser User { get; set; } = new RentalSys.Models.ApplicationUser();
 
         [Required(ErrorMessage = "Full name is required")]
         [StringLength(100)]

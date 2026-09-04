@@ -17,10 +17,10 @@ namespace RentalSys.Models.Entities
         public OrderStatus OldStatus { get; set; }
         public OrderStatus NewStatus { get; set; }
 
-        public int? ChangedByUserId { get; set; }
+        public string? ChangedByUserId { get; set; }
 
         [ForeignKey("ChangedByUserId")]
-        public User? ChangedByUser { get; set; }
+        public RentalSys.Models.ApplicationUser? ChangedByUser { get; set; }
 
         [StringLength(500)]
         public string? Notes { get; set; }

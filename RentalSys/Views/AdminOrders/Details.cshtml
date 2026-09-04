@@ -20,7 +20,7 @@
     <div class="col-md-7">
         <dl class="row">
             <dt class="col-sm-4">Tenant</dt>
-            <dd class="col-sm-8">@Model.Tenant?.FullName (@Model.Tenant?.Email)</dd>
+            <dd class="col-sm-8">@Model.Tenant?.FirstName @Model.Tenant?.LastName (@Model.Tenant?.Email)</dd>
 
             <dt class="col-sm-4">Property</dt>
             <dd class="col-sm-8">@Model.Property?.Title</dd>
@@ -42,7 +42,7 @@
 
             @if (Model.ShippingAddress != null)
             {
-                <dt class="col-sm-4">Shipping Address</dt>
+                <dt class="col-sm-4">Billing Address</dt>
                 <dd class="col-sm-8">
                     @Model.ShippingAddress.FullName, @Model.ShippingAddress.AddressLine1,
                     @Model.ShippingAddress.City, @Model.ShippingAddress.State @Model.ShippingAddress.PostalCode,

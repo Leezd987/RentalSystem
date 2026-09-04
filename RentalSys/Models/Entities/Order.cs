@@ -30,10 +30,10 @@ namespace RentalSys.Models.Entities
         public string OrderNumber { get; set; } = string.Empty;
 
         [Required]
-        public int TenantId { get; set; }
+        public string TenantId { get; set; } = string.Empty;
 
         [ForeignKey("TenantId")]
-        public User Tenant { get; set; } = new User();
+        public RentalSys.Models.ApplicationUser Tenant { get; set; } = new RentalSys.Models.ApplicationUser();
 
         [Required]
         public int PropertyId { get; set; }

@@ -1,7 +1,7 @@
-﻿@using RentalSys.Models.Entities
+﻿@using RentalSys.Models
 @{
     ViewData["Title"] = "Dev: Act As User";
-    var users = (List<User>)ViewBag.Users;
+    var users = (List<ApplicationUser>)ViewBag.Users;
 }
 
 <div class="alert alert-warning">
@@ -30,7 +30,7 @@ else
             <select name="userId" class="form-select">
                 @foreach (var u in users)
                 {
-                    <option value="@u.Id">#@u.Id - @u.FullName (@u.Email) - @u.Role</option>
+                    <option value="@u.Id">@u.FirstName @u.LastName (@u.Email) - @u.UserType</option>
                 }
             </select>
         </div>

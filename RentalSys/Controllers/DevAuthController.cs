@@ -1,12 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RentalSys.Data;
+using RentalSys.Models;
 using RentalSys.Services;
 
 namespace RentalSys.Controllers
 {
-    // TEMPORARY controller for testing the Ordering/Booking Management feature only.
-    // Safe to delete once the auth team ships real login.
     public class DevAuthController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -24,9 +23,9 @@ namespace RentalSys.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult SetUser(int userId, string role)
+        public IActionResult SetUser(string userId, string role)
         {
-            HttpContext.Session.SetInt32(CurrentUserService.SessionUserIdKey, userId);
+            HttpContext.Session.SetString(CurrentUserService.SessionUserIdKey, userId);
             HttpContext.Session.SetString(CurrentUserService.SessionUserRoleKey, role ?? "Tenant");
             TempData["Message"] = $"Now acting as User #{userId} ({role})";
             return RedirectToAction(nameof(Index));

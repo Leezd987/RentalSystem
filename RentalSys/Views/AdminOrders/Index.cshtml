@@ -60,7 +60,7 @@ else
             {
                 <tr>
                     <td>@item.OrderNumber</td>
-                    <td>@item.Tenant?.FullName</td>
+                    <td>@item.Tenant?.FirstName @item.Tenant?.LastName</td>
                     <td>@item.Property?.Title</td>
                     <td>@item.StartDate.ToShortDateString() - @item.EndDate.ToShortDateString()</td>
                     <td>@item.TotalAmount.ToString("C")</td>

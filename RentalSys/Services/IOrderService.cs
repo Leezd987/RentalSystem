@@ -5,7 +5,7 @@ namespace RentalSys.Services
     public class CheckoutRequest
     {
         public int PropertyId { get; set; }
-        public int TenantId { get; set; }
+        public string TenantId { get; set; } = string.Empty;
         public int ShippingAddressId { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
@@ -16,8 +16,8 @@ namespace RentalSys.Services
     public interface IOrderService
     {
         Task<(bool Success, string? ErrorMessage, Order? Order)> CreateOrderAsync(CheckoutRequest request);
-        Task<bool> CancelOrderAsync(int orderId, int requestingUserId, string reason);
-        Task<bool> UpdateStatusAsync(int orderId, OrderStatus newStatus, int changedByUserId, string? notes);
+        Task<bool> CancelOrderAsync(int orderId, string requestingUserId, string reason);
+        Task<bool> UpdateStatusAsync(int orderId, OrderStatus newStatus, string changedByUserId, string? notes);
         Task MarkOrderPaidAsync(int orderId, string paymentIntentId);
     }
 }

@@ -1,14 +1,13 @@
 ﻿@model RentalSys.Models.Entities.ShippingAddress
 
 @{
-    ViewData["Title"] = "Edit Shipping Address";
+    ViewData["Title"] = "Add Billing Address";
 }
 
-<h1>Edit Shipping Address</h1>
+<h1>Add Billing Address</h1>
 
-<form asp-action="EditAddress" method="post">
+<form asp-action="CreateAddress" method="post">
     @Html.AntiForgeryToken()
-    <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
     <div class="mb-3">
@@ -57,7 +56,7 @@
         <label class="form-check-label" asp-for="IsDefault">Set as default address</label>
     </div>
 
-    <button type="submit" class="btn btn-primary">Save Changes</button>
+    <button type="submit" class="btn btn-primary">Save Address</button>
     <a asp-action="Addresses" class="btn btn-secondary">Cancel</a>
 </form>
 

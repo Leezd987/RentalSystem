@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using RentalSys.Models;
+using Microsoft.EntityFrameworkCore;
 using RentalSys.Models.Entities;
 
 namespace RentalSys.Data
@@ -13,6 +14,7 @@ namespace RentalSys.Data
         public DbSet<Category> Categories { get; set; }
         public DbSet<Property> Properties { get; set; }
         public DbSet<PropertyPhoto> PropertyPhotos { get; set; }
+        public DbSet<ApplicationUser> Users { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

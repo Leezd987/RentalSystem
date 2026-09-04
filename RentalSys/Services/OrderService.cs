@@ -104,7 +104,7 @@ namespace RentalSys.Services
             return (true, null, fullOrder);
         }
 
-        public async Task<bool> CancelOrderAsync(int orderId, int requestingUserId, string reason)
+        public async Task<bool> CancelOrderAsync(int orderId, string requestingUserId, string reason)
         {
             var order = await _context.Orders
                 .Include(o => o.Property)
@@ -142,7 +142,7 @@ namespace RentalSys.Services
             return true;
         }
 
-        public async Task<bool> UpdateStatusAsync(int orderId, OrderStatus newStatus, int changedByUserId, string? notes)
+        public async Task<bool> UpdateStatusAsync(int orderId, OrderStatus newStatus, string changedByUserId, string? notes)
         {
             var order = await _context.Orders
                 .Include(o => o.Tenant)

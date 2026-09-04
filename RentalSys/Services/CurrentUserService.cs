@@ -1,14 +1,11 @@
-﻿namespace RentalSys.Services
+﻿using System.Security.Claims;
+
+namespace RentalSys.Services
 {
     /// <summary>
-    /// TEMPORARY implementation. Reads "who is logged in" from Session,
-    /// set via DevAuthController, since real login/session handling is
-    /// still being built by another teammate. Falls back to a test tenant
-    /// (User Id = 1) if nothing is set.
-    ///
-    /// TODO (auth team): once real login exists, replace the body of this
-    /// class with logic that reads the logged-in user from HttpContext.User /
-    /// your session mechanism. ICurrentUserService itself should not need to change.
+    /// Uses the real logged-in Identity user automatically once your teammate's
+    /// login is live (reads the ClaimTypes.NameIdentifier claim + role claims).
+    /// Until then, falls back to the dev "act as user" session set via /DevAuth.
     /// </summary>
     public class CurrentUserService : ICurrentUserService
     {
@@ -22,17 +19,29 @@
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public int GetCurrentUserId()
+        public string GetCurrentUserId()
         {
-            var session = _httpContextAccessor.HttpContext?.Session;
-            var id = session?.GetInt32(SessionUserIdKey);
-            return id ?? 1;
+            var httpContext = _httpContextAccessor.HttpContext;
+
+            if (httpContext?.User?.Identity?.IsAuthenticated == true)
+            {
+                var id = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!string.IsNullOrEmpty(id)) return id;
+            }
+
+            return httpContext?.Session.GetString(SessionUserIdKey) ?? string.Empty;
         }
 
         public bool IsAdmin()
         {
-            var session = _httpContextAccessor.HttpContext?.Session;
-            var role = session?.GetString(SessionUserRoleKey);
+            var httpContext = _httpContextAccessor.HttpContext;
+
+            if (httpContext?.User?.Identity?.IsAuthenticated == true)
+            {
+                return httpContext.User.IsInRole("Admin");
+            }
+
+            var role = httpContext?.Session.GetString(SessionUserRoleKey);
             return string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
         }
     }
