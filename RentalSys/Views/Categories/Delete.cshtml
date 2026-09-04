@@ -10,23 +10,13 @@
 <div>
     <hr />
     <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Name)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
-        </dd>
+        <dt class="col-sm-2">@Html.DisplayNameFor(model => model.Name)</dt>
+        <dd class="col-sm-10">@Html.DisplayFor(model => model.Name)</dd>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Description)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
+        <dt class="col-sm-2">@Html.DisplayNameFor(model => model.Description)</dt>
+        <dd class="col-sm-10">@Html.DisplayFor(model => model.Description)</dd>
 
-        <dt class="col-sm-2">
-            Parent Category
-        </dt>
+        <dt class="col-sm-2">Parent Category</dt>
         <dd class="col-sm-10">
             @if (Model.ParentCategory != null)
             {
@@ -38,16 +28,10 @@
             }
         </dd>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.DisplayOrder)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.DisplayOrder)
-        </dd>
+        <dt class="col-sm-2">@Html.DisplayNameFor(model => model.DisplayOrder)</dt>
+        <dd class="col-sm-10">@Html.DisplayFor(model => model.DisplayOrder)</dd>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.IsActive)
-        </dt>
+        <dt class="col-sm-2">@Html.DisplayNameFor(model => model.IsActive)</dt>
         <dd class="col-sm-10">
             @if (Model.IsActive)
             {
@@ -56,39 +40,6 @@
             else
             {
                 <span class="badge bg-danger">Inactive</span>
-            }
-        </dd>
-
-        <dt class="col-sm-2">
-            Sub-Categories
-        </dt>
-        <dd class="col-sm-10">
-            @if (Model.SubCategories != null && Model.SubCategories.Any())
-            {
-                <ul>
-                    @foreach (var sub in Model.SubCategories)
-                    {
-                        <li>@sub.Name</li>
-                    }
-                </ul>
-            }
-            else
-            {
-                <span class="text-muted">No sub-categories</span>
-            }
-        </dd>
-
-        <dt class="col-sm-2">
-            Properties
-        </dt>
-        <dd class="col-sm-10">
-            @if (Model.Properties != null && Model.Properties.Any())
-            {
-                <span>@Model.Properties.Count properties</span>
-            }
-            else
-            {
-                <span class="text-muted">0 properties</span>
             }
         </dd>
     </dl>

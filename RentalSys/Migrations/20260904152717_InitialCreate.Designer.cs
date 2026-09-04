@@ -12,7 +12,7 @@ using RentalSys.Data;
 namespace RentalSys.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260904092940_InitialCreate")]
+    [Migration("20260904152717_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />

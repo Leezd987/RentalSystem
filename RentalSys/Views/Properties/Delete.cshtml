@@ -1,0 +1,58 @@
+﻿@using RentalSys.Models.Entities
+@model RentalSys.Models.Entities.Property
+
+@{
+    ViewData["Title"] = "Delete Property";
+}
+
+<h1>Delete Property</h1>
+
+<h3 class="text-danger">Are you sure you want to delete this?</h3>
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Title)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Title)</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Description)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Description)</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Price)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Price)</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Address)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Address)</dd>
+
+        <dt class="col-sm-3">Category</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Category.Name)</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Status)</dt>
+        <dd class="col-sm-9">
+            @if (Model.Status == PropertyStatus.Available)
+            {
+                <span class="badge bg-success">Available</span>
+            }
+            else if (Model.Status == PropertyStatus.Rented)
+            {
+                <span class="badge bg-danger">Rented</span>
+            }
+            else if (Model.Status == PropertyStatus.Maintenance)
+            {
+                <span class="badge bg-warning">Maintenance</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">Reserved</span>
+            }
+        </dd>
+
+        <dt class="col-sm-3">Units</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.AvailableUnits) / @Html.DisplayFor(model => model.TotalUnits) available</dd>
+    </dl>
+
+    <form asp-action="Delete">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+    </form>
+</div>

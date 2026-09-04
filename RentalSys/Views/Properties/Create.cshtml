@@ -10,8 +10,9 @@
 <hr />
 <div class="row">
     <div class="col-md-8">
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <form asp-action="Create" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="text-danger"></div>
 
             <div class="row">
                 <div class="col-md-6">
@@ -43,25 +44,16 @@
             </div>
 
             <div class="row">
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <div class="form-group mb-3">
                         <label asp-for="CategoryId" class="control-label">Category</label>
-                        <select asp-for="CategoryId" class="form-control" asp-items="ViewBag.Categories">
+                        <select asp-for="CategoryId" name="CategoryId" class="form-control" asp-items="ViewBag.Categories">
                             <option value="">-- Select Category --</option>
                         </select>
                         <span asp-validation-for="CategoryId" class="text-danger"></span>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="form-group mb-3">
-                        <label asp-for="OwnerId" class="control-label">Owner</label>
-                        <select asp-for="OwnerId" class="form-control" asp-items="ViewBag.Owners">
-                            <option value="">-- Select Owner --</option>
-                        </select>
-                        <span asp-validation-for="OwnerId" class="text-danger"></span>
-                    </div>
-                </div>
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <div class="form-group mb-3">
                         <label asp-for="Status" class="control-label"></label>
                         <select asp-for="Status" class="form-control" asp-items="Html.GetEnumSelectList<PropertyStatus>()">
@@ -118,8 +110,14 @@
                 </div>
             </div>
 
+            <div class="form-group mb-3">
+                <label class="control-label">Property Photos</label>
+                <input type="file" name="Photos" class="form-control" accept="image/*" multiple />
+                <small class="text-muted">Upload multiple photos (PNG, JPG, JPEG). Max 5MB each.</small>
+            </div>
+
             <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+                <button type="submit" class="btn btn-primary">Create</button>
                 <a asp-action="Index" class="btn btn-secondary">Back to List</a>
             </div>
         </form>

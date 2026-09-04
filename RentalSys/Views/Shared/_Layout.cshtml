@@ -4,11 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - RentalSys</title>
-    <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/RentalSys.styles.css" asp-append-version="true" />
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
 </head>
 <body>
     <header>
@@ -27,9 +26,6 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
-                        <!-- ========================================== -->
-                        <!-- ADDED: Categories and Properties Links    -->
-                        <!-- ========================================== -->
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Categories" asp-action="Index">Categories</a>
                         </li>
@@ -37,11 +33,6 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Properties" asp-action="Index">Properties</a>
                         </li>
                     </ul>
-                    <!-- ========================================== -->
-                    <!-- DISABLED: LoginPartial (Identity removed)  -->
-                    <!-- Teammate will re-enable when manual auth  -->
-                    <!-- is implemented                           -->
-                    <!-- ========================================== -->
                     @* <partial name="_LoginPartial" /> *@
                 </div>
             </div>

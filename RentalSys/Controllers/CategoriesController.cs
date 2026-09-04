@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using RentalSys.Data;
 using RentalSys.Models;
@@ -17,7 +16,6 @@ namespace RentalSys.Controllers
             _context = context;
         }
 
-        // GET: Categories
         public async Task<IActionResult> Index()
         {
             var categories = await _context.Categories
@@ -29,8 +27,7 @@ namespace RentalSys.Controllers
             return View(categories);
         }
 
-        // GET: Categories/Search
-        public async Task<IActionResult> Search(string term)
+        public async Task<IActionResult> Search(string term, string sort = "Name", int page = 1, int pageSize = 5)
         {
             try
             {
@@ -38,9 +35,9 @@ namespace RentalSys.Controllers
                     .Include(c => c.SubCategories)
                     .Include(c => c.Properties)
                     .Where(c => c.ParentCategoryId == null)
-                    .OrderBy(c => c.DisplayOrder)
                     .ToListAsync();
 
+                // Filter
                 if (!string.IsNullOrEmpty(term))
                 {
                     categories = categories
@@ -49,7 +46,28 @@ namespace RentalSys.Controllers
                         .ToList();
                 }
 
-                return PartialView("_CategoryTablePartial", categories);
+                // Sort
+                categories = sort switch
+                {
+                    "Name" => categories.OrderBy(c => c.Name).ToList(),
+                    "NameDesc" => categories.OrderByDescending(c => c.Name).ToList(),
+                    "Status" => categories.OrderBy(c => c.IsActive).ToList(),
+                    "StatusDesc" => categories.OrderByDescending(c => c.IsActive).ToList(),
+                    "Order" => categories.OrderBy(c => c.DisplayOrder).ToList(),
+                    _ => categories.OrderBy(c => c.DisplayOrder).ToList()
+                };
+
+                // Paging
+                var totalCount = categories.Count;
+                var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+                var pagedCategories = categories.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+
+                ViewBag.CurrentPage = page;
+                ViewBag.TotalPages = totalPages;
+                ViewBag.Sort = sort;
+                ViewBag.SearchTerm = term;
+
+                return PartialView("_CategoryTablePartial", pagedCategories);
             }
             catch (Exception ex)
             {
@@ -58,28 +76,20 @@ namespace RentalSys.Controllers
             }
         }
 
-        // GET: Categories/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var category = await _context.Categories
                 .Include(c => c.SubCategories)
                 .Include(c => c.Properties)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
-            if (category == null)
-            {
-                return NotFound();
-            }
+            if (category == null) return NotFound();
 
             return View(category);
         }
 
-        // GET: Categories/Create
         public IActionResult Create()
         {
             ViewBag.ParentCategories = _context.Categories
@@ -93,14 +103,12 @@ namespace RentalSys.Controllers
             return View();
         }
 
-        // POST: Categories/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create([Bind("Name,Description,ParentCategoryId,DisplayOrder,IsActive")] Category category, IFormFile IconImage)
         {
             if (ModelState.IsValid && category != null)
             {
-                // Handle image upload
                 if (IconImage != null && IconImage.Length > 0)
                 {
                     var fileName = Guid.NewGuid().ToString() + Path.GetExtension(IconImage.FileName);
@@ -133,19 +141,13 @@ namespace RentalSys.Controllers
             return View(category);
         }
 
-        // GET: Categories/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var category = await _context.Categories.FindAsync(id);
-            if (category == null)
-            {
-                return NotFound();
-            }
+            if (category == null) return NotFound();
+
             ViewBag.ParentCategories = _context.Categories
                 .Where(c => c.ParentCategoryId == null && c.Id != id)
                 .Select(c => new SelectListItem
@@ -154,27 +156,22 @@ namespace RentalSys.Controllers
                     Text = c.Name
                 })
                 .ToList();
+
             return View(category);
         }
 
-        // POST: Categories/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name,Description,ParentCategoryId,DisplayOrder,IsActive,CreatedAt,IconImageUrl")] Category category, IFormFile IconImage)
         {
-            if (id != category.Id)
-            {
-                return NotFound();
-            }
+            if (id != category.Id) return NotFound();
 
             if (ModelState.IsValid)
             {
                 try
                 {
-                    // Handle image upload
                     if (IconImage != null && IconImage.Length > 0)
                     {
-                        // Delete old image if exists
                         if (!string.IsNullOrEmpty(category.IconImageUrl))
                         {
                             var oldFilePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", category.IconImageUrl.TrimStart('/'));
@@ -184,7 +181,6 @@ namespace RentalSys.Controllers
                             }
                         }
 
-                        // Save new image
                         var fileName = Guid.NewGuid().ToString() + Path.GetExtension(IconImage.FileName);
                         var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/categories", fileName);
 
@@ -202,14 +198,8 @@ namespace RentalSys.Controllers
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!CategoryExists(category.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
+                    if (!CategoryExists(category.Id)) return NotFound();
+                    throw;
                 }
                 return RedirectToAction(nameof(Index));
             }
@@ -226,28 +216,20 @@ namespace RentalSys.Controllers
             return View(category);
         }
 
-        // GET: Categories/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var category = await _context.Categories
                 .Include(c => c.SubCategories)
                 .Include(c => c.Properties)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
-            if (category == null)
-            {
-                return NotFound();
-            }
+            if (category == null) return NotFound();
 
             return View(category);
         }
 
-        // POST: Categories/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -256,19 +238,15 @@ namespace RentalSys.Controllers
             if (category != null)
             {
                 _context.Categories.Remove(category);
+                await _context.SaveChangesAsync();
             }
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
-        // POST: Categories/UpdateOrder
         [HttpPost]
         public async Task<IActionResult> UpdateOrder([FromBody] List<CategoryOrderDto> orders)
         {
-            if (orders == null || !orders.Any())
-            {
-                return BadRequest("No orders provided");
-            }
+            if (orders == null || !orders.Any()) return BadRequest();
 
             try
             {
@@ -287,7 +265,7 @@ namespace RentalSys.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Error updating order: {ex.Message}");
+                return StatusCode(500, ex.Message);
             }
         }
 

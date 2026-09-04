@@ -54,7 +54,7 @@ namespace RentalSys.Controllers
                 Currency = "usd",
                 StripePaymentIntentId = result.PaymentIntentId,
                 Status = PaymentTransactionStatus.Pending,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             });
             await _context.SaveChangesAsync();
 
@@ -78,7 +78,7 @@ namespace RentalSys.Controllers
                 if (payment != null)
                 {
                     payment.Status = PaymentTransactionStatus.Succeeded;
-                    payment.PaidAt = DateTime.Now;
+                    payment.PaidAt = DateTime.UtcNow;
                     await _context.SaveChangesAsync();
                 }
 
@@ -112,7 +112,7 @@ namespace RentalSys.Controllers
                             if (payment != null)
                             {
                                 payment.Status = PaymentTransactionStatus.Succeeded;
-                                payment.PaidAt = DateTime.Now;
+                                payment.PaidAt = DateTime.UtcNow;
                                 await _context.SaveChangesAsync();
                             }
                             await _orderService.MarkOrderPaidAsync(order.Id, intent.Id);

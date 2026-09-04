@@ -1,21 +1,29 @@
 ﻿@model IEnumerable<RentalSys.Models.Entities.Category>
 
-<table class="table table-striped">
+<table class="table table-striped" id="categoryTable">
     <thead>
         <tr>
+            <th style="width:40px;">Order</th>
             <th>Icon</th>
-            <th>Name</th>
+            <th>
+                <a href="#" class="sort-link" data-sort="Name">Name</a>
+            </th>
             <th>Description</th>
             <th>Parent Category</th>
             <th>Sub-Categories</th>
-            <th>Status</th>
+            <th>
+                <a href="#" class="sort-link" data-sort="Status">Status</a>
+            </th>
             <th>Actions</th>
         </tr>
     </thead>
-    <tbody>
+    <tbody id="categoryList">
         @foreach (var item in Model)
         {
-            <tr>
+            <tr data-id="@item.Id">
+                <td>
+                    <span class="drag-handle" style="cursor:grab; font-size:20px;">&#9776;</span>
+                </td>
                 <td>
                     @if (!string.IsNullOrEmpty(item.IconImageUrl))
                     {
@@ -73,3 +81,33 @@
         }
     </tbody>
 </table>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function() {
+        function loadCategories(term, sort, page) {
+            $('#loadingSpinner').show();
+            $.ajax({
+                url: '@Url.Action("Search", "Categories")',
+                type: 'GET',
+                data: { term: term, sort: sort, page: page, pageSize: 5 },
+                success: function(result) {
+                    $('#categoryTableContainer').html(result);
+                    $('#loadingSpinner').hide();
+                },
+                error: function() {
+                    $('#loadingSpinner').hide();
+                    alert('Error loading categories');
+                }
+            });
+        }
+
+        // Sorting - using direct click
+        $('.sort-link').on('click', function(e) {
+            e.preventDefault();
+            var sort = $(this).data('sort');
+            var searchTerm = $('#searchInput').val();
+            loadCategories(searchTerm, sort, 1);
+        });
+    });
+</script>

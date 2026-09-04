@@ -1,0 +1,96 @@
+﻿@using RentalSys.Models.Entities
+@model RentalSys.Models.Entities.Property
+
+@{
+    ViewData["Title"] = "Property Details";
+}
+
+<h1>Property Details</h1>
+
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Title)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Title)</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Description)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Description)</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Price)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Price)</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Address)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Address)</dd>
+
+        <dt class="col-sm-3">Category</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Category.Name)</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Status)</dt>
+        <dd class="col-sm-9">
+            @if (Model.Status == PropertyStatus.Available)
+            {
+                <span class="badge bg-success">Available</span>
+            }
+            else if (Model.Status == PropertyStatus.Rented)
+            {
+                <span class="badge bg-danger">Rented</span>
+            }
+            else if (Model.Status == PropertyStatus.Maintenance)
+            {
+                <span class="badge bg-warning">Maintenance</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">Reserved</span>
+            }
+        </dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.AreaSize)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.AreaSize) sq ft</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Bedrooms)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Bedrooms)</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Bathrooms)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.Bathrooms)</dd>
+
+        <dt class="col-sm-3">Units</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.AvailableUnits) / @Html.DisplayFor(model => model.TotalUnits) available</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.IsFeatured)</dt>
+        <dd class="col-sm-9">@(Model.IsFeatured ? "Yes" : "No")</dd>
+
+        <dt class="col-sm-3">@Html.DisplayNameFor(model => model.ViewCount)</dt>
+        <dd class="col-sm-9">@Html.DisplayFor(model => model.ViewCount)</dd>
+
+        <dt class="col-sm-3">Created At</dt>
+        <dd class="col-sm-9">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</dd>
+
+        <dt class="col-sm-3">Updated At</dt>
+        <dd class="col-sm-9">@Model.UpdatedAt.ToString("dd MMM yyyy HH:mm")</dd>
+    </dl>
+</div>
+
+<dt class="col-sm-3">Photos</dt>
+<dd class="col-sm-9">
+    @if (Model.Photos != null && Model.Photos.Any())
+    {
+        <div class="row">
+            @foreach (var photo in Model.Photos)
+            {
+                <div class="col-md-3">
+                    <img src="@photo.ImageUrl" style="width:100%; height:150px; object-fit:cover; border-radius:5px; margin-bottom:10px;" />
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <span class="text-muted">No photos</span>
+    }
+</dd>
+
+<div>
+    <a asp-action="Edit" asp-route-id="@Model?.Id" class="btn btn-warning">Edit</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>

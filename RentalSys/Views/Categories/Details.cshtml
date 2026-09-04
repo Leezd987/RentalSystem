@@ -9,23 +9,25 @@
 <div>
     <hr />
     <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Name)
-        </dt>
+        <dt class="col-sm-2">@Html.DisplayNameFor(model => model.Name)</dt>
+        <dd class="col-sm-10">@Html.DisplayFor(model => model.Name)</dd>
+
+        <dt class="col-sm-2">@Html.DisplayNameFor(model => model.Description)</dt>
+        <dd class="col-sm-10">@Html.DisplayFor(model => model.Description)</dd>
+
+        <dt class="col-sm-2">Icon</dt>
         <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Name)
+            @if (!string.IsNullOrEmpty(Model.IconImageUrl))
+            {
+                <img src="@Model.IconImageUrl" alt="@Model.Name" style="max-width:200px; max-height:200px; border-radius:10px;" />
+            }
+            else
+            {
+                <span class="text-muted">No icon uploaded</span>
+            }
         </dd>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Description)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Description)
-        </dd>
-
-        <dt class="col-sm-2">
-            Parent Category
-        </dt>
+        <dt class="col-sm-2">Parent Category</dt>
         <dd class="col-sm-10">
             @if (Model.ParentCategory != null)
             {
@@ -37,16 +39,10 @@
             }
         </dd>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.DisplayOrder)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.DisplayOrder)
-        </dd>
+        <dt class="col-sm-2">@Html.DisplayNameFor(model => model.DisplayOrder)</dt>
+        <dd class="col-sm-10">@Html.DisplayFor(model => model.DisplayOrder)</dd>
 
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.IsActive)
-        </dt>
+        <dt class="col-sm-2">@Html.DisplayNameFor(model => model.IsActive)</dt>
         <dd class="col-sm-10">
             @if (Model.IsActive)
             {
@@ -58,23 +54,13 @@
             }
         </dd>
 
-        <dt class="col-sm-2">
-            Created At
-        </dt>
-        <dd class="col-sm-10">
-            @Model.CreatedAt.ToString("dd MMM yyyy HH:mm")
-        </dd>
+        <dt class="col-sm-2">Created At</dt>
+        <dd class="col-sm-10">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</dd>
 
-        <dt class="col-sm-2">
-            Updated At
-        </dt>
-        <dd class="col-sm-10">
-            @Model.UpdatedAt.ToString("dd MMM yyyy HH:mm")
-        </dd>
+        <dt class="col-sm-2">Updated At</dt>
+        <dd class="col-sm-10">@Model.UpdatedAt.ToString("dd MMM yyyy HH:mm")</dd>
 
-        <dt class="col-sm-2">
-            Sub-Categories
-        </dt>
+        <dt class="col-sm-2">Sub-Categories</dt>
         <dd class="col-sm-10">
             @if (Model.SubCategories != null && Model.SubCategories.Any())
             {
@@ -91,9 +77,7 @@
             }
         </dd>
 
-        <dt class="col-sm-2">
-            Properties
-        </dt>
+        <dt class="col-sm-2">Properties</dt>
         <dd class="col-sm-10">
             @if (Model.Properties != null && Model.Properties.Any())
             {
