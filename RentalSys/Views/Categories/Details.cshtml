@@ -1,0 +1,118 @@
+@model RentalSys.Models.Entities.Category
+
+@{
+    ViewData["Title"] = "Category Details";
+}
+
+<h1>Category Details</h1>
+
+<div>
+    <hr />
+    <dl class="row">
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Name)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Name)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.Description)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.Description)
+        </dd>
+
+        <dt class="col-sm-2">
+            Parent Category
+        </dt>
+        <dd class="col-sm-10">
+            @if (Model.ParentCategory != null)
+            {
+                @Model.ParentCategory.Name
+            }
+            else
+            {
+                <span class="text-muted">None (Top Level)</span>
+            }
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.DisplayOrder)
+        </dt>
+        <dd class="col-sm-10">
+            @Html.DisplayFor(model => model.DisplayOrder)
+        </dd>
+
+        <dt class="col-sm-2">
+            @Html.DisplayNameFor(model => model.IsActive)
+        </dt>
+        <dd class="col-sm-10">
+            @if (Model.IsActive)
+            {
+                <span class="badge bg-success">Active</span>
+            }
+            else
+            {
+                <span class="badge bg-danger">Inactive</span>
+            }
+        </dd>
+
+        <dt class="col-sm-2">
+            Created At
+        </dt>
+        <dd class="col-sm-10">
+            @Model.CreatedAt.ToString("dd MMM yyyy HH:mm")
+        </dd>
+
+        <dt class="col-sm-2">
+            Updated At
+        </dt>
+        <dd class="col-sm-10">
+            @Model.UpdatedAt.ToString("dd MMM yyyy HH:mm")
+        </dd>
+
+        <dt class="col-sm-2">
+            Sub-Categories
+        </dt>
+        <dd class="col-sm-10">
+            @if (Model.SubCategories != null && Model.SubCategories.Any())
+            {
+                <ul>
+                    @foreach (var sub in Model.SubCategories)
+                    {
+                        <li>@sub.Name</li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <span class="text-muted">No sub-categories</span>
+            }
+        </dd>
+
+        <dt class="col-sm-2">
+            Properties
+        </dt>
+        <dd class="col-sm-10">
+            @if (Model.Properties != null && Model.Properties.Any())
+            {
+                <ul>
+                    @foreach (var prop in Model.Properties)
+                    {
+                        <li>@prop.Title</li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <span class="text-muted">No properties in this category</span>
+            }
+        </dd>
+    </dl>
+</div>
+
+<div>
+    <a asp-action="Edit" asp-route-id="@Model?.Id" class="btn btn-warning">Edit</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>
