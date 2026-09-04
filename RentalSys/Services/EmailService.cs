@@ -65,6 +65,8 @@ namespace RentalSys.Services
                 <p>Order Number: <strong>{order.OrderNumber}</strong></p>
                 <p>Property: {order.Property?.Title}</p>
                 <p>Period: {order.StartDate:d} - {order.EndDate:d}</p>
+                <p>Subtotal: {order.SubTotal:C}</p>
+                <p>Tax ({order.TaxRate:P0}): {order.TaxAmount:C}</p>
                 <p>Total Amount: {order.TotalAmount:C}</p>
                 <p>Status: {order.Status}</p>
                 <p>We'll email you again if the status of your booking changes.</p>";

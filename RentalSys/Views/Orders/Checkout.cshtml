@@ -1,8 +1,11 @@
 ﻿@using RentalSys.Models.Entities
+@inject IConfiguration Configuration
 @{
     ViewData["Title"] = "Checkout";
     var property = (Property)ViewBag.Property;
     var addresses = (List<ShippingAddress>)ViewBag.Addresses;
+    var taxRate = decimal.TryParse(Configuration["Tax:Rate"], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var tr) ? tr : 0m;
+    var taxLabel = Configuration["Tax:Label"] ?? "Tax";
 }
 
 <h1>Checkout</h1>
@@ -70,6 +73,68 @@ else
             <textarea name="notes" class="form-control" rows="2"></textarea>
         </div>
 
+        <div class="card mb-3" style="max-width: 350px;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <span>Subtotal</span>
+                    <span id="est-subtotal">@property.Price.ToString("C")</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>@taxLabel (@((taxRate * 100).ToString("0.##"))%)</span>
+                    <span id="est-tax">@((property.Price * taxRate).ToString("C"))</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fw-bold">
+                    <span>Total</span>
+                    <span id="est-total">@((property.Price * (1 + taxRate)).ToString("C"))</span>
+                </div>
+                <small class="text-muted">Estimate — final amount is calculated at booking based on dates and units.</small>
+            </div>
+        </div>
+
         <button type="submit" class="btn btn-primary">Confirm Booking</button>
     </form>
+}
+
+@section Scripts {
+    <script>
+        (function() {
+            const pricePerDay = @property.Price.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            const taxRate = @taxRate.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+            const startInput = document.querySelector('input[name="startDate"]');
+            const endInput = document.querySelector('input[name="endDate"]');
+            const unitsInput = document.querySelector('input[name="units"]');
+
+            const subtotalEl = document.getElementById('est-subtotal');
+            const taxEl = document.getElementById('est-tax');
+            const totalEl = document.getElementById('est-total');
+
+            function formatCurrency(n) {
+                return '$' + n.toFixed(2);
+            }
+
+            function recalc() {
+                const start = new Date(startInput.value);
+                const end = new Date(endInput.value);
+                const units = Math.max(1, parseInt(unitsInput.value, 10) || 1);
+
+                let days = 1;
+                if (startInput.value && endInput.value && end > start) {
+                    days = Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)));
+                }
+
+                const subtotal = pricePerDay * units * days;
+                const tax = subtotal * taxRate;
+                const total = subtotal + tax;
+
+                subtotalEl.textContent = formatCurrency(subtotal);
+                taxEl.textContent = formatCurrency(tax);
+                totalEl.textContent = formatCurrency(total);
+            }
+
+            [startInput, endInput, unitsInput].forEach(el => el && el.addEventListener('input', recalc));
+            recalc();
+        })();
+    </script>
 }
