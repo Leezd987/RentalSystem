@@ -1,0 +1,75 @@
+﻿@model IEnumerable<RentalSys.Models.Entities.Category>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Icon</th>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Parent Category</th>
+            <th>Sub-Categories</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>
+                    @if (!string.IsNullOrEmpty(item.IconImageUrl))
+                    {
+                        <img src="@item.IconImageUrl" alt="@item.Name" style="width:50px; height:50px; object-fit:cover; border-radius:5px;" />
+                    }
+                    else
+                    {
+                        <span class="text-muted">No icon</span>
+                    }
+                </td>
+                <td>@item.Name</td>
+                <td>@item.Description</td>
+                <td>
+                    @if (item.ParentCategory != null)
+                    {
+                        @item.ParentCategory.Name
+                    }
+                    else
+                    {
+                        <span class="text-muted">Top Level</span>
+                    }
+                </td>
+                <td>
+                    @if (item.SubCategories != null && item.SubCategories.Any())
+                    {
+                        <span class="badge bg-primary">@item.SubCategories.Count</span>
+                        <ul>
+                            @foreach (var sub in item.SubCategories)
+                            {
+                                <li>@sub.Name</li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <span class="text-muted">None</span>
+                    }
+                </td>
+                <td>
+                    @if (item.IsActive)
+                    {
+                        <span class="badge bg-success">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Inactive</span>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Edit</a>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

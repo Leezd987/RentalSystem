@@ -8,7 +8,7 @@
     /// </summary>
     public interface ICurrentUserService
     {
-        int GetCurrentUserId();
+        ICurrentUserService.cs
         bool IsAdmin();
     }
 }
