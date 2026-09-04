@@ -1,0 +1,159 @@
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>User Management</h2>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create User</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-3">
+                <input type="text" id="searchInput" class="form-control" placeholder="Search name, email..." />
+            </div>
+            <div class="col-md-2">
+                <select id="roleFilter" class="form-select">
+                    <option value="">All Roles</option>
+                    <option value="Admin">Admin</option>
+                    <option value="Owner">Owner</option>
+                    <option value="Tenant">Tenant</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select id="statusFilter" class="form-select">
+                    <option value="">All Status</option>
+                    <option value="Active">Active</option>
+                    <option value="Blocked">Blocked</option>
+                    <option value="Verified">Verified</option>
+                    <option value="Unverified">Unverified</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select id="sortBy" class="form-select">
+                    <option value="date_desc">Newest First</option>
+                    <option value="date">Oldest First</option>
+                    <option value="name">Name A-Z</option>
+                    <option value="name_desc">Name Z-A</option>
+                    <option value="email">Email A-Z</option>
+                    <option value="role">Role</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button id="searchBtn" class="btn btn-outline-primary w-100">Search</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="userTableBody">
+                <tr><td colspan="6" class="text-center text-muted py-4">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span id="pageInfo" class="text-muted"></span>
+        <nav>
+            <ul id="pagination" class="pagination mb-0"></ul>
+        </nav>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let currentPage = 1;
+const pageSize = 10;
+
+function loadUsers() {
+    const search = $('#searchInput').val();
+    const role = $('#roleFilter').val();
+    const status = $('#statusFilter').val();
+    const sortBy = $('#sortBy').val();
+
+    $.get('/AdminUsers/List', { search, role, status, sortBy, page: currentPage, pageSize }, function(data) {
+        const tbody = $('#userTableBody');
+        tbody.empty();
+
+        if (data.users.length === 0) {
+            tbody.append('<tr><td colspan="6" class="text-center text-muted py-4">No users found.</td></tr>');
+        } else {
+            data.users.forEach(u => {
+                const statusBadge = u.isBlocked
+                    ? '<span class="badge bg-danger">Blocked</span>'
+                    : (u.emailConfirmed ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-warning text-dark">Unverified</span>');
+                const roleBadge = u.userType === 'Admin' ? 'bg-purple' : (u.userType === 'Owner' ? 'bg-info' : 'bg-secondary');
+                const row = `<tr>
+                    <td><strong>${esc(u.firstName || '')} ${esc(u.lastName || '')}</strong><br><small class="text-muted">${esc(u.userName)}</small></td>
+                    <td>${esc(u.email)}</td>
+                    <td><span class="badge ${roleBadge}">${esc(u.userType || 'N/A')}</span></td>
+                    <td>${statusBadge}</td>
+                    <td><small>${new Date(u.createdAt).toLocaleDateString()}</small></td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a href="/AdminUsers/Details/${u.id}" class="btn btn-outline-info" title="View"><i class="bi bi-eye"></i></a>
+                            <a href="/AdminUsers/Edit/${u.id}" class="btn btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                            <a href="/AdminUsers/ChangePassword/${u.id}" class="btn btn-outline-warning" title="Reset Password"><i class="bi bi-key"></i></a>
+                            ${u.isBlocked
+                                ? `<form method="post" action="/AdminUsers/BlockUnblock" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="${u.id}"/><input type="hidden" name="block" value="false"/><button class="btn btn-outline-success" title="Unblock"><i class="bi bi-unlock"></i></button></form>`
+                                : `<form method="post" action="/AdminUsers/BlockUnblock" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="id" value="${u.id}"/><input type="hidden" name="block" value="true"/><button class="btn btn-outline-danger" title="Block"><i class="bi bi-lock"></i></button></form>`
+                            }
+                            <a href="/AdminUsers/Delete/${u.id}" class="btn btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                        </div>
+                    </td>
+                </tr>`;
+                tbody.append(row);
+            });
+        }
+
+        renderPagination(data.totalPages, data.currentPage);
+        $('#pageInfo').text(`Showing ${(data.currentPage - 1) * pageSize + 1}-${Math.min(data.currentPage * pageSize, data.totalCount)} of ${data.totalCount}`);
+    });
+}
+
+function renderPagination(totalPages, current) {
+    const pag = $('#pagination');
+    pag.empty();
+    if (totalPages <= 1) return;
+
+    if (current > 1) pag.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${current - 1});return false;">&laquo;</a></li>`);
+
+    for (let i = 1; i <= totalPages; i++) {
+        if (i === current) pag.append(`<li class="page-item active"><a class="page-link" href="#">${i}</a></li>`);
+        else pag.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${i});return false;">${i}</a></li>`);
+    }
+
+    if (current < totalPages) pag.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${current + 1});return false;">&raquo;</a></li>`);
+}
+
+function goToPage(p) { currentPage = p; loadUsers(); }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+$(function() {
+    loadUsers();
+    $('#searchBtn').click(function() { currentPage = 1; loadUsers(); });
+    $('#searchInput').on('keypress', function(e) { if (e.which === 13) { currentPage = 1; loadUsers(); } });
+    $('#roleFilter, #statusFilter, #sortBy').change(function() { currentPage = 1; loadUsers(); });
+});
+</script>
+}

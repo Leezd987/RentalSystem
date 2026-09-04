@@ -1,0 +1,171 @@
+@model RentalSys.Models.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="mb-3">
+                    @if (!string.IsNullOrEmpty(Model.ProfilePhoto))
+                    {
+                        <img src="@Model.ProfilePhoto" alt="Profile" class="rounded-circle" style="width:120px;height:120px;object-fit:cover;" />
+                    }
+                    else
+                    {
+                        <div class="rounded-circle bg-secondary d-inline-flex align-items-center justify-content-center" style="width:120px;height:120px;">
+                            <span class="text-white" style="font-size:2.5rem;">@(Model.FirstName?.FirstOrDefault())@(Model.LastName?.FirstOrDefault())</span>
+                        </div>
+                    }
+                </div>
+                <h5>@Model.FirstName @Model.LastName</h5>
+                <p class="text-muted">@Model.Email</p>
+                <span class="badge bg-info">@(Model.UserType ?? "User")</span>
+                <hr />
+
+                <!-- Photo upload with Cropper.js -->
+                <div id="photoSection">
+                    <div class="mb-2">
+                        <input type="file" id="photoInput" class="form-control form-control-sm" accept="image/*" />
+                    </div>
+                    <div id="cropperContainer" class="mb-2" style="display:none;">
+                        <div class="card p-1">
+                            <img id="cropperImage" style="max-width:100%;max-height:300px;" />
+                        </div>
+                        <small class="text-muted">Drag to position, scroll to zoom</small>
+                    </div>
+                    <button type="button" id="uploadBtn" class="btn btn-sm btn-outline-primary" disabled>
+                        Upload Photo
+                    </button>
+                </div>
+
+                <!-- Hidden form for AJAX upload -->
+                <form id="uploadForm" asp-controller="Profile" asp-action="UploadPhoto" method="post" enctype="multipart/form-data" style="display:none;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="UserId" value="@Model.Id" />
+                    <input type="hidden" name="CurrentPhoto" value="@Model.ProfilePhoto" />
+                    <input type="file" name="PhotoFile" id="croppedFileInput" />
+                </form>
+            </div>
+        </div>
+        <div class="card mt-3">
+            <div class="card-body">
+                <small class="text-muted">
+                    Member since @Model.CreatedAt.ToString("dd MMM yyyy")<br />
+                    Email: @(Model.EmailConfirmed ? "Verified" : "Not Verified")
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header"><h5 class="mb-0">Edit Profile</h5></div>
+            <div class="card-body">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success">@TempData["Success"]</div>
+                }
+
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <form asp-action="Index" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="UserName" />
+                    <input type="hidden" asp-for="Email" />
+                    <input type="hidden" asp-for="UserType" />
+                    <input type="hidden" asp-for="ProfilePhoto" />
+                    <input type="hidden" asp-for="CreatedAt" />
+                    <input type="hidden" asp-for="EmailConfirmed" />
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="FirstName" class="form-label"></label>
+                            <input asp-for="FirstName" class="form-control" />
+                            <span asp-validation-for="FirstName" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="LastName" class="form-label"></label>
+                            <input asp-for="LastName" class="form-control" />
+                            <span asp-validation-for="LastName" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input class="form-control" value="@Model.UserName" disabled />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input class="form-control" value="@Model.Email" disabled />
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="PhoneNumber" class="form-label"></label>
+                            <input asp-for="PhoneNumber" class="form-control" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DateOfBirth" class="form-label"></label>
+                            <input asp-for="DateOfBirth" class="form-control" type="date" />
+                            <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+    <script>
+        (function () {
+            let cropper = null;
+            const fileInput = document.getElementById('photoInput');
+            const cropperContainer = document.getElementById('cropperContainer');
+            const cropperImage = document.getElementById('cropperImage');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const uploadForm = document.getElementById('uploadForm');
+            const croppedFileInput = document.getElementById('croppedFileInput');
+
+            fileInput.addEventListener('change', function (e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    cropperImage.src = ev.target.result;
+                    cropperContainer.style.display = 'block';
+                    uploadBtn.disabled = false;
+
+                    if (cropper) cropper.destroy();
+                    cropper = new Cropper(cropperImage, {
+                        aspectRatio: 1,
+                        viewMode: 1,
+                        autoCropArea: 0.8,
+                        responsive: true,
+                        cropBoxResizable: true
+                    });
+                };
+                reader.readAsDataURL(file);
+            });
+
+            uploadBtn.addEventListener('click', function () {
+                if (!cropper) return;
+
+                cropper.getCroppedCanvas({ width: 300, height: 300 }).toBlob(function (blob) {
+                    const file = new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    croppedFileInput.files = dt.files;
+                    uploadForm.submit();
+                }, 'image/jpeg', 0.9);
+            });
+        })();
+    </script>
+}

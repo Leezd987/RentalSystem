@@ -1,0 +1,40 @@
+@model RentalSys.Models.ViewModels.TwoFactorViewModel
+@{
+    ViewData["Title"] = "Two-Factor Verification";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-shield-lock"></i> Two-Factor Verification</h4>
+            </div>
+            <div class="card-body">
+                @if (TempData["Info"] != null)
+                {
+                    <div class="alert alert-info">@TempData["Info"]</div>
+                }
+
+                <p class="text-muted">Enter the 6-digit code sent to your email address.</p>
+
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                <form asp-action="TwoFactor" method="post">
+                    <input type="hidden" asp-for="UserId" />
+                    <div class="mb-3">
+                        <label asp-for="Code" class="form-label">Verification Code</label>
+                        <input asp-for="Code" class="form-control form-control-lg text-center"
+                               placeholder="000000" maxlength="6"
+                               style="letter-spacing: 0.5em; font-size: 1.5rem;" />
+                        <span asp-validation-for="Code" class="text-danger"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Verify</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
