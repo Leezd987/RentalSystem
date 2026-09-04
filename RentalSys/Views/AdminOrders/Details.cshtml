@@ -31,8 +31,14 @@
             <dt class="col-sm-4">Units</dt>
             <dd class="col-sm-8">@Model.Units</dd>
 
+            <dt class="col-sm-4">Subtotal</dt>
+            <dd class="col-sm-8">@Model.SubTotal.ToString("C")</dd>
+
+            <dt class="col-sm-4">Tax (@((Model.TaxRate * 100).ToString("0.##"))%)</dt>
+            <dd class="col-sm-8">@Model.TaxAmount.ToString("C")</dd>
+
             <dt class="col-sm-4">Total Amount</dt>
-            <dd class="col-sm-8">@Model.TotalAmount.ToString("C")</dd>
+            <dd class="col-sm-8"><strong>@Model.TotalAmount.ToString("C")</strong></dd>
 
             <dt class="col-sm-4">Status</dt>
             <dd class="col-sm-8"><span class="badge bg-info text-dark">@Model.Status</span></dd>
