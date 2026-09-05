@@ -14,17 +14,20 @@ namespace RentalSys.Controllers
         private readonly ICurrentUserService _currentUser;
         private readonly IOrderService _orderService;
         private readonly IConfiguration _configuration;
+        private readonly IReceiptPdfService _receiptPdfService;
 
         public OrdersController(
             ApplicationDbContext context,
             ICurrentUserService currentUser,
             IOrderService orderService,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IReceiptPdfService receiptPdfService)
         {
             _context = context;
             _currentUser = currentUser;
             _orderService = orderService;
             _configuration = configuration;
+            _receiptPdfService = receiptPdfService;
         }
 
         public async Task<IActionResult> Index()
@@ -246,6 +249,28 @@ namespace RentalSys.Controllers
             {
                 d.IsDefault = false;
             }
+        }
+
+        // GET: Orders/DownloadReceipt/5
+        public async Task<IActionResult> DownloadReceipt(int id)
+        {
+            var userId = _currentUser.GetCurrentUserId();
+            var order = await _context.Orders
+                .Include(o => o.Tenant)
+                .Include(o => o.Property)
+                .FirstOrDefaultAsync(o => o.Id == id);
+
+            if (order == null) return NotFound();
+            if (order.TenantId != userId && !_currentUser.IsAdmin()) return Forbid();
+
+            if (order.PaymentStatus != OrderPaymentStatus.Paid)
+            {
+                TempData["Error"] = "Receipt is only available after payment is completed.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var pdfBytes = _receiptPdfService.GenerateReceipt(order);
+            return File(pdfBytes, "application/pdf", $"Receipt-{order.OrderNumber}.pdf");
         }
     }
 }

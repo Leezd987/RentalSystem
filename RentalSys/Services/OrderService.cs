@@ -68,9 +68,10 @@ namespace RentalSys.Services
             var days = Math.Max(1, (request.EndDate.Date - request.StartDate.Date).Days);
             var subTotal = property.Price * request.Units * days;
 
-            var taxRate = GetTaxRate();
-            var taxAmount = Math.Round(subTotal * taxRate, 2, MidpointRounding.AwayFromZero);
+            var taxRateFraction = _configuration.GetValue<decimal>("Tax:Rate", 0m);
+            var taxAmount = Math.Round(subTotal * taxRateFraction, 2);
             var totalAmount = subTotal + taxAmount;
+            var taxRatePercent = taxRateFraction * 100m;
 
             var order = new Order
             {
@@ -83,7 +84,7 @@ namespace RentalSys.Services
                 Units = request.Units,
                 UnitPrice = property.Price,
                 SubTotal = subTotal,
-                TaxRate = taxRate,
+                TaxRate = taxRatePercent,
                 TaxAmount = taxAmount,
                 TotalAmount = totalAmount,
                 Status = OrderStatus.Pending,

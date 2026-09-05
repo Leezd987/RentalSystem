@@ -13,8 +13,13 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.9" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.9" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.9" />
+<<<<<<< HEAD
     <PackageReference Include="QRCoder" Version="1.8.0" />
     <PackageReference Include="SixLabors.ImageSharp" Version="4.1.1" />
+=======
+    <PackageReference Include="QuestPDF" Version="2026.8.0" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
+>>>>>>> 043faddce22caf294c6c820e10b6092d063a45c1
 
     <!-- Ordering / Payment (added) -->
     <PackageReference Include="Stripe.net" Version="47.4.0" />

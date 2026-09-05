@@ -6,6 +6,7 @@ using RentalSys.Data;
 using RentalSys.Models;
 using RentalSys.Models.Entities;
 using RentalSys.Services;
+using QuestPDF.Infrastructure;
 
 namespace RentalSys
 {
@@ -69,6 +70,9 @@ namespace RentalSys
             builder.Services.AddScoped<ISmsService, SmsService>();
             builder.Services.AddScoped<ICaptchaService, MathCaptchaService>();
             builder.Services.AddScoped<IAuditService, AuditService>();
+            builder.Services.AddScoped<IReceiptPdfService, ReceiptPdfService>();
+
+            QuestPDF.Settings.License = LicenseType.Community;
 
             var app = builder.Build();
 
