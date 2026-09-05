@@ -52,6 +52,7 @@
                         $('#loadingSpinner').hide();
                         alert('Error: ' + error);
                     }
+<<<<<<< HEAD
                 });
             }
 
@@ -68,6 +69,46 @@
             document.getElementById('qrModalImage').src = src;
             document.getElementById('qrModal').style.display = 'block';
             document.getElementById('qrDownloadLink').href = src;
+=======
+                    else
+                    {
+                        <span class="text-muted">No photo</span>
+                    }
+                </td>
+                <td>@Html.DisplayFor(modelItem => item.Title)</td>
+                <td>@Html.DisplayFor(modelItem => item.Price)</td>
+                <td>@Html.DisplayFor(modelItem => item.Address)</td>
+                <td>@Html.DisplayFor(modelItem => item.Category.Name)</td>
+                <td>
+                    @if (item.Status == PropertyStatus.Available)
+                    {
+                        <span class="badge bg-success">Available</span>
+                    }
+                    else if (item.Status == PropertyStatus.Rented)
+                    {
+                        <span class="badge bg-danger">Rented</span>
+                    }
+                    else if (item.Status == PropertyStatus.Maintenance)
+                    {
+                        <span class="badge bg-warning">Maintenance</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Reserved</span>
+                    }
+                </td>
+                <td>@Html.DisplayFor(modelItem => item.AvailableUnits) / @Html.DisplayFor(modelItem => item.TotalUnits)</td>
+                <td>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Edit</a>
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Delete</a>
+                    @if (item.AvailableUnits > 0)
+                    {
+                       <a asp-controller="Orders" asp-action="Checkout" asp-route-propertyId="@item.Id" class="btn btn-sm btn-primary">Book Now</a>
+                    }
+                </td>
+            </tr>
+>>>>>>> ff4522165690721ae78dc32888a7afdd915edcde
         }
 
         function closeQRModal() {
