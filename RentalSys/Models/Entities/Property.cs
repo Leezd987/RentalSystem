@@ -54,6 +54,7 @@ namespace RentalSys.Models.Entities
 
         public List<PropertyPhoto> Photos { get; set; } = new List<PropertyPhoto>();
         public string? VideoUrl { get; set; }
+        public List<Review> Reviews { get; set; } = new List<Review>();
 
         public ValidationResult ValidateAvailableUnits()
         {

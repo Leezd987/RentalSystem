@@ -59,7 +59,7 @@ namespace RentalSys.Controllers
             return View(order);
         }
 
-        public async Task<IActionResult> Checkout(int propertyId)
+        public async Task<IActionResult> Checkout(int propertyId, DateTime? startDate = null, DateTime? endDate = null, int? units = null, string? notes = null)
         {
             var property = await _context.Properties.FindAsync(propertyId);
             if (property == null) return NotFound();
@@ -76,6 +76,10 @@ namespace RentalSys.Controllers
                 .OrderByDescending(a => a.IsDefault)
                 .ToListAsync();
             ViewBag.Property = property;
+            ViewBag.PrefillStartDate = startDate;
+            ViewBag.PrefillEndDate = endDate;
+            ViewBag.PrefillUnits = units;
+            ViewBag.PrefillNotes = notes;
 
             return View();
         }

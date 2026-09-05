@@ -1,0 +1,214 @@
+@using System.Collections.Generic
+@using RentalSys.Services
+@using RentalSys.Models.Entities
+@{
+    ViewData["Title"] = "Property Catalog";
+    var categories = (List<Category>)ViewBag.Categories;
+    var featured = (List<PropertyCardDto>)ViewBag.Featured;
+    var recentViewed = (List<PropertyCardDto>)ViewBag.RecentViewed;
+}
+
+<div class="bg-primary bg-gradient text-white rounded-3 p-4 mb-4">
+    <h1 class="h3 mb-1">Find your next stay</h1>
+    <p class="mb-0 opacity-75">Browse, compare and book rental properties with ease.</p>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Search</label>
+                <input type="text" id="searchInput" class="form-control" placeholder="Keyword..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Category</label>
+                <select id="categoryFilter" class="form-select">
+                    <option value="">All</option>
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Min Price (RM)</label>
+                <input type="number" id="minPrice" class="form-control" min="0" placeholder="0" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Max Price (RM)</label>
+                <input type="number" id="maxPrice" class="form-control" min="0" placeholder="Any" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Location</label>
+                <input type="text" id="locationInput" class="form-control" placeholder="Area / city..." />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Sort</label>
+                <select id="sortSelect" class="form-select">
+                    <option value="">Recommended</option>
+                    <option value="price">Price: low to high</option>
+                    <option value="price_desc">Price: high to low</option>
+                    <option value="rating_desc">Highest rated</option>
+                    <option value="rating">Rating: low to high</option>
+                    <option value="name">Name A-Z</option>
+                    <option value="newest">Newest</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button id="applyFilters" class="btn btn-primary">
+                    <i class="bi bi-funnel"></i> Apply
+                </button>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#mapModal">
+                    <i class="bi bi-map"></i> View on Map
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (featured.Count > 0)
+{
+    <h5 class="fw-bold mb-3"><i class="bi bi-star text-warning"></i> Featured Properties</h5>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4 mb-4">
+        @foreach (var item in featured)
+        {
+            <partial name="_PropertyCardPartial" model="item" />
+        }
+    </div>
+}
+
+@if (recentViewed.Count > 0)
+{
+    <h5 class="fw-bold mb-3"><i class="bi bi-clock-history text-info"></i> Recently Viewed</h5>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4 mb-4">
+        @foreach (var item in recentViewed)
+        {
+            <partial name="_PropertyCardPartial" model="item" />
+        }
+    </div>
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h5 class="fw-bold mb-0"><i class="bi bi-house-door text-primary"></i> All Properties</h5>
+    <span class="text-muted small" id="resultInfo"></span>
+</div>
+<div id="catalogContainer">
+    @{
+        ViewBag.TotalCount = (int)ViewBag.InitialTotal;
+        ViewBag.TotalPages = (int)ViewBag.InitialPages;
+        ViewBag.CurrentPage = 1;
+    }
+    <partial name="_PropertyCardGridPartial" model="(System.Collections.Generic.List<RentalSys.Services.PropertyCardDto>)ViewBag.InitialItems" />
+</div>
+
+@if (((System.Collections.Generic.List<RentalSys.Services.PropertyCardDto>)ViewBag.TopRated).Count > 0)
+{
+    <hr />
+    <h5 class="fw-bold mb-3"><i class="bi bi-trophy text-success"></i> Top Rated Properties</h5>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+        @foreach (var item in (System.Collections.Generic.List<RentalSys.Services.PropertyCardDto>)ViewBag.TopRated)
+        {
+            <partial name="_PropertyCardPartial" model="item" />
+        }
+    </div>
+}
+
+<!-- Map Modal -->
+<div class="modal fade" id="mapModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">All Properties on Map</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="catalogMap" style="height: 450px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let catalogPage = 1;
+        const catalogPageSize = 8;
+
+        function loadCatalog(page) {
+            catalogPage = page || 1;
+            const search = $('#searchInput').val();
+            const categoryId = $('#categoryFilter').val();
+            const minPrice = $('#minPrice').val();
+            const maxPrice = $('#maxPrice').val();
+            const location = $('#locationInput').val();
+            const sortBy = $('#sortSelect').val();
+
+            $.get('/Catalog/List', {
+                search, categoryId, minPrice, maxPrice, location, sortBy,
+                page: catalogPage, pageSize: catalogPageSize
+            }, function (html) {
+                $('#catalogContainer').html(html);
+                const meta = $('#catalogMeta');
+                const totalCount = Number(meta.data('totalCount') || 0);
+                const totalPages = Number(meta.data('totalPages') || 0);
+                const from = totalCount === 0 ? 0 : (catalogPage - 1) * catalogPageSize + 1;
+                const to = Math.min(catalogPage * catalogPageSize, totalCount);
+                $('#resultInfo').text(totalCount === 0 ? 'No results' : `${from}-${to} of ${totalCount}`);
+            });
+        }
+
+        function loadMap() {
+            $.get('/Catalog/MapData', function (data) {
+                const map = L.map('catalogMap').setView([5.9, 116.1], 10);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+
+                const bounds = [];
+                data.forEach(function (p) {
+                    if (!p.latitude || !p.longitude) return;
+                    const marker = L.marker([p.latitude, p.longitude]).addTo(map);
+                    marker.bindPopup(`<a href="${p.url}"><strong>${p.title}</strong></a><br/>RM ${Number(p.price).toLocaleString()} / day`);
+                    bounds.push([p.latitude, p.longitude]);
+                });
+                if (bounds.length > 0) map.fitBounds(bounds, { padding: [40, 40] });
+            });
+        }
+
+        $('#mapModal').on('shown.bs.modal', function () {
+            if (window['mapInitialized']) return;
+            window['mapInitialized'] = true;
+            loadMap();
+        });
+
+        $(document).ready(function () {
+            $('#resultInfo').text('');
+            const meta = $('#catalogMeta');
+            const totalCount = Number(meta.data('totalCount') || 0);
+            const totalPages = Number(meta.data('totalPages') || 0);
+            if (totalCount > 0) $('#resultInfo').text(`1-${Math.min(8, totalCount)} of ${totalCount}`);
+
+            $('#applyFilters').on('click', function () { loadCatalog(1); });
+            $('#searchInput, #locationInput, #minPrice, #maxPrice').on('keypress', function (e) {
+                if (e.which === 13) loadCatalog(1);
+            });
+            $('#categoryFilter, #sortSelect').on('change', function () { loadCatalog(1); });
+
+            $(document).on('click', '.catalog-page', function () {
+                if ($(this).closest('li').hasClass('disabled')) return;
+                loadCatalog(Number($(this).data('page')));
+            });
+
+            $(document).off('click', '.add-to-cart').on('click', '.add-to-cart', function () {
+                const id = Number($(this).data('propertyId'));
+                RentalCatalog.addToCart(id);
+            });
+
+            $(document).off('click', '.wishlist-toggle').on('click', '.wishlist-toggle', function () {
+                const btn = this;
+                RentalCatalog.toggleWishlist(Number($(this).data('propertyId')), btn);
+            });
+        });
+    </script>
+}

@@ -1,0 +1,357 @@
+@using System.Collections.Generic
+@using RentalSys.Models.Entities
+@{
+    ViewData["Title"] = Model.Title;
+    var property = (Property)Model;
+    var reviews = (List<Review>)ViewBag.Reviews;
+    var wishlisted = ViewBag.Wishlisted != null && ((HashSet<int>)ViewBag.Wishlisted).Contains(property.Id);
+    var hasReviewed = (bool)(ViewBag.HasReviewed ?? false);
+    var avgRating = reviews.Count > 0 ? reviews.Average(r => r.Rating) : 0;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index" asp-controller="Catalog">Catalog</a></li>
+        <li class="breadcrumb-item active">@property.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        @if (property.Photos.Count > 0)
+        {
+            <div id="propertyCarousel" class="carousel slide" data-bs-ride="false">
+                <div class="carousel-inner rounded-3 shadow-sm">
+                    @for (var i = 0; i < property.Photos.Count; i++)
+                    {
+                        <div class="carousel-item @(i == 0 ? "active" : "")">
+                            <img src="@property.Photos[i].ImageUrl" class="d-block w-100 property-detail-img" alt="@property.Title" />
+                        </div>
+                    }
+                </div>
+                @if (property.Photos.Count > 1)
+                {
+                    <button class="carousel-control-prev" type="button" data-bs-target="#propertyCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon"></span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#propertyCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon"></span>
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="rounded-3 bg-secondary d-flex align-items-center justify-content-center text-white property-detail-img">
+                <i class="bi bi-house-door fs-1"></i>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(property.VideoUrl))
+        {
+            <div class="ratio ratio-16x9 mt-3 rounded-3 overflow-hidden shadow-sm">
+                <iframe src="@property.VideoUrl" title="Property video" allowfullscreen></iframe>
+            </div>
+        }
+
+        <div class="card shadow-sm mt-3">
+            <div class="card-body">
+                <h5 class="card-title">Description</h5>
+                <p class="mb-0" style="white-space: pre-line;">@property.Description</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm sticky-top" style="top: 72px;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <h1 class="h4 card-title mb-0">@property.Title</h1>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <button type="button"
+                                class="btn btn-light btn-sm rounded-circle wishlist-toggle"
+                                data-property-id="@property.Id"
+                                data-active="@(wishlisted ? "true" : "false")"
+                                title="@(wishlisted ? "Remove from wishlist" : "Add to wishlist")">
+                            <i class="bi @(wishlisted ? "bi-heart-fill text-danger" : "bi-heart")"></i>
+                        </button>
+                        @Html.AntiForgeryToken()
+                    }
+                </div>
+
+                <div class="text-muted mb-2">
+                    <i class="bi bi-geo-alt"></i> @property.Address
+                </div>
+
+                <div class="mb-2">
+                    <span class="badge bg-secondary">@property.Category.Name</span>
+                    @if (property.IsFeatured)
+                    {
+                        <span class="badge bg-warning text-dark"><i class="bi bi-star-fill"></i> Featured</span>
+                    }
+                    <span class="badge @(property.AvailableUnits > 0 ? "bg-success" : "bg-danger")">
+                        @(property.AvailableUnits > 0 ? property.AvailableUnits + " unit(s) available" : "Sold out")
+                    </span>
+                </div>
+
+                <div class="d-flex align-items-center mb-3">
+                    <span class="text-warning">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            <i class="bi @(i <= Math.Round(avgRating) ? "bi-star-fill" : "bi-star")"></i>
+                        }
+                    </span>
+                    <span class="ms-1 small text-muted">@avgRating.ToString("0.0") (@reviews.Count review(s))</span>
+                </div>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Price</span>
+                    <span class="fw-bold fs-4 text-primary">RM @property.Price.ToString("N0") <small class="text-muted fs-6">/ day</small></span>
+                </div>
+
+                @if (property.AreaSize.HasValue || property.Bedrooms.HasValue || property.Bathrooms.HasValue)
+                {
+                    <div class="d-flex gap-3 mt-2 mb-3 text-center">
+                        @if (property.AreaSize.HasValue)
+                        {
+                            <div class="border rounded p-2 flex-fill"><i class="bi bi-arrows-angle-expand"></i> <strong>@property.AreaSize.Value</strong> sqft</div>
+                        }
+                        @if (property.Bedrooms.HasValue)
+                        {
+                            <div class="border rounded p-2 flex-fill"><i class="bi bi-door-closed"></i> <strong>@property.Bedrooms.Value</strong> bed</div>
+                        }
+                        @if (property.Bathrooms.HasValue)
+                        {
+                            <div class="border rounded p-2 flex-fill"><i class="bi bi-droplet"></i> <strong>@property.Bathrooms.Value</strong> bath</div>
+                        }
+                    </div>
+                }
+
+                <div class="card bg-light border-0 mb-3">
+                    <div class="card-body py-3">
+                        <h6 class="card-title"><i class="bi bi-calendar-check"></i> Check Availability & Book</h6>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small text-muted mb-1">Start date</label>
+                                <input type="date" id="availStart" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small text-muted mb-1">End date</label>
+                                <input type="date" id="availEnd" class="form-control" value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small text-muted mb-1">Units</label>
+                                <input type="number" id="availUnits" class="form-control" value="1" min="1" max="@property.TotalUnits" />
+                            </div>
+                            <div class="col-6 d-flex align-items-end">
+                                <button type="button" id="checkAvailability" class="btn btn-outline-info w-100">
+                                    <i class="bi bi-search"></i> Check
+                                </button>
+                            </div>
+                        </div>
+                        <div id="availabilityResult" class="small mt-2"></div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="button" id="addToCartBtn" class="btn btn-primary btn-lg @(property.AvailableUnits <= 0 ? "disabled" : "")">
+                        <i class="bi bi-cart-plus"></i> Add to Cart
+                    </button>
+                    <a asp-controller="Orders" asp-action="Checkout" asp-route-propertyId="@property.Id"
+                       class="btn btn-outline-primary @(property.AvailableUnits <= 0 ? "disabled" : "")">
+                        <i class="bi bi-credit-card"></i> Book Now
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary" onclick="openQrModal()">
+                        <i class="bi bi-qr-code"></i> View QR Code
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(property.Latitude) && !string.IsNullOrEmpty(property.Longitude))
+{
+    <div class="card shadow-sm mt-4">
+        <div class="card-header">Location</div>
+        <div class="card-body p-0">
+            <div id="detailMap" style="height: 300px;"></div>
+        </div>
+    </div>
+}
+
+<div class="card shadow-sm mt-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-chat-square-text"></i> Reviews (@reviews.Count)</span>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            if (hasReviewed)
+            {
+                <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#reviewForm" aria-expanded="false">
+                    Update your review
+                </button>
+            }
+            else
+            {
+                <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#reviewForm" aria-expanded="false">
+                    Write a review
+                </button>
+            }
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-outline-primary">Sign in to review</a>
+        }
+    </div>
+    <div class="card-body">
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="collapse @(hasReviewed ? "" : "mb-3")" id="reviewForm">
+                <form asp-action="AddReview" method="post" class="mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="propertyId" value="@property.Id" />
+                    <div class="mb-2">
+                        <label class="form-label">Rating</label>
+                        <div id="starPicker">
+                            @for (var i = 1; i <= 5; i++)
+                            {
+                                <button type="button" class="btn btn-sm star-btn" data-value="@i" style="background: none; border: none;">
+                                    <i class="bi bi-star text-warning"></i>
+                                </button>
+                            }
+                            <input type="hidden" name="rating" id="ratingValue" value="5" />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Comment</label>
+                        <textarea name="comment" class="form-control" rows="3" placeholder="Share your experience..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Submit review</button>
+                </form>
+            </div>
+        }
+
+        @if (reviews.Count == 0)
+        {
+            <p class="text-muted mb-0">No reviews yet. Be the first to review this property.</p>
+        }
+        else
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var r in reviews)
+                {
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>@(r.User?.FirstName ?? r.User?.UserName ?? "Anonymous")</strong>
+                            <small class="text-muted">@r.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</small>
+                        </div>
+                        <div class="text-warning small">
+                            @for (var i = 1; i <= 5; i++)
+                            {
+                                <i class="bi @(i <= r.Rating ? "bi-star-fill" : "bi-star")"></i>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(r.Comment))
+                        {
+                            <p class="mb-0 mt-1">@r.Comment</p>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal fade" id="qrModal" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Property QR Code</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img src="@Url.Action("QR", "Catalog", new { id = property.Id })" alt="QR code" class="img-fluid" onerror="this.style.display='none'; document.getElementById('qrEmpty').style.display='block';" />
+                <div id="qrEmpty" class="text-muted" style="display: none;">QR unavailable</div>
+                <p class="small text-muted mt-2 mb-0">Scan with your phone to open this property.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openQrModal() {
+            const modal = new bootstrap.Modal(document.getElementById('qrModal'));
+            modal.show();
+        }
+
+        $(document).ready(function () {
+            const propId = @property.Id;
+            const totalUnits = @property.TotalUnits;
+
+            $('#checkAvailability').on('click', function () {
+                const start = $('#availStart').val();
+                const end = $('#availEnd').val();
+                const units = $('#availUnits').val() || 1;
+                const resultEl = $('#availabilityResult');
+
+                if (!start || !end || new Date(end) <= new Date(start)) {
+                    resultEl.html('<span class="text-danger">End date must be after start date.</span>');
+                    return;
+                }
+
+                resultEl.html('<span class="text-muted"><span class="spinner-border spinner-border-sm"></span> Checking...</span>');
+
+                $.get('/Catalog/CheckAvailability', { propertyId: propId, startDate: start, endDate: end, units: units }, function (res) {
+                    if (res.available) {
+                        resultEl.html('<span class="text-success"><i class="bi bi-check-circle"></i> ' + res.message +
+                            '. Free units available: <strong>' + res.availableUnits + '</strong></span>');
+                        $('#addToCartBtn').removeClass('disabled');
+                    } else {
+                        resultEl.html('<span class="text-danger"><i class="bi bi-x-circle"></i> ' + res.message + '</span>');
+                        $('#addToCartBtn').addClass('disabled');
+                    }
+                });
+            });
+
+            $('#addToCartBtn').on('click', function () {
+                if ($(this).hasClass('disabled')) return;
+                const start = new Date($('#availStart').val());
+                const end = new Date($('#availEnd').val());
+                const units = Number($('#availUnits').val() || 1);
+                RentalCatalog.addToCart(propId, start, end, units);
+            });
+
+            $(document).off('click', '.wishlist-toggle').on('click', '.wishlist-toggle', function () {
+                RentalCatalog.toggleWishlist(propId, this);
+            });
+
+            $('#starPicker .star-btn').on('click', function () {
+                const value = Number($(this).data('value'));
+                $('#ratingValue').val(value);
+                $('#starPicker .star-btn i').removeClass('bi-star-fill').addClass('bi-star');
+                $('#starPicker .star-btn').each(function (idx) {
+                    if (idx < value) $(this).find('i').removeClass('bi-star').addClass('bi-star-fill');
+                });
+            });
+
+            const lat = '@property.Latitude';
+            const lng = '@property.Longitude';
+            if (lat && lng) {
+                const map = L.map('detailMap').setView([parseFloat(lat), parseFloat(lng)], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+                L.marker([parseFloat(lat), parseFloat(lng)]).addTo(map)
+                    .bindPopup('<strong>@property.Title</strong><br/>@property.Address').openPopup();
+            }
+        });
+    </script>
+}

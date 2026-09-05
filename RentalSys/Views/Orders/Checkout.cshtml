@@ -56,21 +56,21 @@ else
         <div class="row">
             <div class="col-md-4 mb-3">
                 <label class="form-label">Start Date</label>
-                <input type="date" name="startDate" class="form-control" required />
+                <input type="date" name="startDate" class="form-control" required value="@(ViewBag.PrefillStartDate != null ? ((DateTime)ViewBag.PrefillStartDate).ToString("yyyy-MM-dd") : "")" />
             </div>
             <div class="col-md-4 mb-3">
                 <label class="form-label">End Date</label>
-                <input type="date" name="endDate" class="form-control" required />
+                <input type="date" name="endDate" class="form-control" required value="@(ViewBag.PrefillEndDate != null ? ((DateTime)ViewBag.PrefillEndDate).ToString("yyyy-MM-dd") : "")" />
             </div>
             <div class="col-md-4 mb-3">
                 <label class="form-label">Units</label>
-                <input type="number" name="units" class="form-control" value="1" min="1" max="@property.AvailableUnits" />
+                <input type="number" name="units" class="form-control" value="@(ViewBag.PrefillUnits ?? 1)" min="1" max="@property.AvailableUnits" />
             </div>
         </div>
 
         <div class="mb-3">
             <label class="form-label">Notes (optional)</label>
-            <textarea name="notes" class="form-control" rows="2"></textarea>
+            <textarea name="notes" class="form-control" rows="2">@(ViewBag.PrefillNotes ?? "")</textarea>
         </div>
 
         <div class="card mb-3" style="max-width: 350px;">

@@ -1,0 +1,86 @@
+@model RentalSys.Services.PropertyCardDto
+@{
+    var wishlisted = ViewBag.WishlistedIds != null && ((System.Collections.Generic.HashSet<int>)ViewBag.WishlistedIds).Contains(Model.Id);
+}
+
+<div class="col">
+    <div class="card h-100 shadow-sm property-card">
+        <div class="position-relative">
+            <a asp-action="Details" asp-route-id="@Model.Id">
+                @if (!string.IsNullOrEmpty(Model.PrimaryPhoto))
+                {
+                    <img src="@Model.PrimaryPhoto" class="card-img-top property-card-img" alt="@Model.Title" />
+                }
+                else
+                {
+                    <div class="card-img-top property-card-img bg-secondary d-flex align-items-center justify-content-center text-white">
+                        <i class="bi bi-house-door"></i>
+                    </div>
+                }
+            </a>
+            @if (Model.IsFeatured)
+            {
+                <span class="badge bg-warning text-dark position-absolute top-0 start-0 m-2">
+                    <i class="bi bi-star-fill"></i> Featured
+                </span>
+            }
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <button type="button"
+                        class="btn btn-light btn-sm rounded-circle position-absolute top-0 end-0 m-2 wishlist-toggle"
+                        data-property-id="@Model.Id"
+                        data-active="@(wishlisted ? "true" : "false")"
+                        title="@(wishlisted ? "Remove from wishlist" : "Add to wishlist")">
+                    <i class="bi @(wishlisted ? "bi-heart-fill text-danger" : "bi-heart")"></i>
+                </button>
+                @Html.AntiForgeryToken()
+            }
+        </div>
+
+        <div class="card-body d-flex flex-column">
+            <h5 class="card-title mb-1">
+                <a asp-action="Details" asp-route-id="@Model.Id" class="text-decoration-none text-dark">@Model.Title</a>
+            </h5>
+            <div class="text-muted small mb-2">
+                <i class="bi bi-geo-alt"></i> @Model.Address
+            </div>
+
+            <div class="d-flex align-items-center mb-2">
+                <span class="text-warning">
+                    @for (var i = 1; i <= 5; i++)
+                    {
+                        <i class="bi @(i <= Math.Round(Model.AverageRating) ? "bi-star-fill" : "bi-star")"></i>
+                    }
+                </span>
+                <span class="ms-1 small text-muted">
+                    @Model.AverageRating.ToString("0.0") (@Model.ReviewsCount)
+                </span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-auto">
+                <div>
+                    <span class="fw-bold text-primary fs-5">RM @Model.Price.ToString("N0")</span>
+                    <span class="text-muted small">/ day</span>
+                </div>
+                @if (Model.AvailableUnits > 0)
+                {
+                    <span class="badge bg-success">@Model.AvailableUnits unit(s)</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger">Sold out</span>
+                }
+            </div>
+
+            <div class="d-grid gap-2 mt-3">
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">View Details</a>
+                <button type="button"
+                        class="btn btn-primary btn-sm add-to-cart"
+                        data-property-id="@Model.Id"
+                        @if (Model.AvailableUnits <= 0) { <text>disabled</text> }>
+                    <i class="bi bi-cart-plus"></i> Add to Cart
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

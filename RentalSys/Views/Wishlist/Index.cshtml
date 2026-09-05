@@ -1,0 +1,134 @@
+@using System.Collections.Generic
+@using RentalSys.Models.Entities
+@{
+    ViewData["Title"] = "My Wishlist";
+    var items = (List<WishlistItem>)Model;
+    var cartCount = (int)(ViewBag.CartCount ?? 0);
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index" asp-controller="Catalog">Catalog</a></li>
+        <li class="breadcrumb-item active">Wishlist</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-4"><i class="bi bi-heart-fill text-danger"></i> My Wishlist (@items.Count)</h1>
+
+@if (items.Count == 0)
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-heart fs-1 d-block mb-2"></i>
+        Your wishlist is empty. Tap the heart on any property to save it here.
+        <div class="mt-3">
+            <a asp-action="Index" asp-controller="Catalog" class="btn btn-primary">Browse the catalog</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        @foreach (var item in items)
+        {
+            var primary = item.Property.Photos
+                .OrderByDescending(p => p.IsPrimary).ThenBy(p => p.DisplayOrder)
+                .FirstOrDefault();
+
+            <div class="col wishlist-property" data-property-id="@item.PropertyId">
+                <div class="card h-100 shadow-sm">
+                    <div class="position-relative">
+                        @if (primary != null)
+                        {
+                            <img src="@primary.ImageUrl" class="card-img-top property-card-img" alt="@item.Property.Title" />
+                        }
+                        else
+                        {
+                            <div class="card-img-top property-card-img bg-secondary d-flex align-items-center justify-content-center text-white">
+                                <i class="bi bi-house-door"></i>
+                            </div>
+                        }
+                        <button type="button"
+                                class="btn btn-light btn-sm rounded-circle position-absolute top-0 end-0 m-2 wishlist-remove"
+                                data-property-id="@item.PropertyId"
+                                title="Remove from wishlist">
+                            <i class="bi bi-heart-fill text-danger"></i>
+                        </button>
+                        @Html.AntiForgeryToken()
+                    </div>
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="card-title mb-1">
+                            <a asp-action="Details" asp-controller="Catalog" asp-route-id="@item.PropertyId" class="text-decoration-none text-dark">@item.Property.Title</a>
+                        </h6>
+                        <div class="text-muted small mb-2">
+                            <i class="bi bi-geo-alt"></i> @item.Property.Address
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-auto mb-3">
+                            <span class="fw-bold text-primary fs-5">RM @item.Property.Price.ToString("N0")</span>
+                            <span class="text-muted small">/ day</span>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <a asp-action="Details" asp-controller="Catalog" asp-route-id="@item.PropertyId" class="btn btn-outline-primary btn-sm">View Details</a>
+                            <button type="button" class="btn btn-primary btn-sm wishlist-add-to-cart" data-property-id="@item.PropertyId">
+                                <i class="bi bi-cart-plus"></i> Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const pageToken = function () {
+                const el = document.querySelector('input[name="__RequestVerificationToken"]');
+                return el ? el.value : '';
+            };
+
+            function postTo(action, data, onSuccess) {
+                $.ajax({
+                    url: action,
+                    type: 'POST',
+                    data: data,
+                    headers: { 'RequestVerificationToken': pageToken() },
+                    success: function (res) {
+                        if (res && res.success) {
+                            RentalCatalog.setCartBadge(res.count != null ? res.count : 0);
+                            if (onSuccess) onSuccess(res);
+                        } else {
+                            RentalCatalog.toast((res && res.error) || 'Request failed.', true);
+                        }
+                    },
+                    error: function () { RentalCatalog.toast('Request failed.', true); }
+                });
+            }
+
+            $('.wishlist-remove').on('click', function () {
+                const propertyId = Number($(this).data('propertyId'));
+                postTo('/Wishlist/Remove', { propertyId: propertyId }, function () {
+                    $('.wishlist-property[data-property-id="' + propertyId + '"]').fadeOut(200, function () {
+                        $(this).remove();
+                        if ($('.wishlist-property').length === 0) window.location.reload();
+                    });
+                });
+            });
+
+            $('.wishlist-add-to-cart').on('click', function () {
+                const btn = this;
+                const propertyId = Number($(this).data('propertyId'));
+                $(btn).prop('disabled', true);
+                RentalCatalog.addToCart(propertyId, new Date(), new Date(Date.now() + 86400000), 1, '', function () {
+                    postTo('/Wishlist/Remove', { propertyId: propertyId }, function () {
+                        $('.wishlist-property[data-property-id="' + propertyId + '"]').fadeOut(200, function () {
+                            $(this).remove();
+                            if ($('.wishlist-property').length === 0) window.location.reload();
+                        });
+                    });
+                });
+                setTimeout(function () { $(btn).prop('disabled', false); }, 2500);
+            });
+        });
+    </script>
+}

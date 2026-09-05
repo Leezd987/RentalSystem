@@ -72,6 +72,9 @@ namespace RentalSys
             builder.Services.AddScoped<ICaptchaService, HCaptchaService>();
             builder.Services.AddScoped<IAuditService, AuditService>();
             builder.Services.AddScoped<IReceiptPdfService, ReceiptPdfService>();
+            builder.Services.AddScoped<ICatalogService, CatalogService>();
+            builder.Services.AddScoped<ICartService, CartService>();
+            builder.Services.AddScoped<IWishlistService, WishlistService>();
 
             QuestPDF.Settings.License = LicenseType.Community;
 

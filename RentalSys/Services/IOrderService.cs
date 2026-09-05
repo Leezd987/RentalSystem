@@ -19,5 +19,6 @@ namespace RentalSys.Services
         Task<bool> CancelOrderAsync(int orderId, string requestingUserId, string reason);
         Task<bool> UpdateStatusAsync(int orderId, OrderStatus newStatus, string changedByUserId, string? notes);
         Task MarkOrderPaidAsync(int orderId, string paymentIntentId);
+        Task<(bool Available, string? Message, int AvailableUnits)> CheckAvailabilityAsync(int propertyId, DateTime startDate, DateTime endDate, int units);
     }
 }

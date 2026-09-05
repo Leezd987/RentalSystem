@@ -30,6 +30,63 @@ namespace RentalSys.Services
                 System.Globalization.CultureInfo.InvariantCulture, out var rate) ? rate : 0m;
         }
 
+        /// <summary>
+        /// Checks date-range + stock availability for a property.
+        /// Considers active orders (Pending/Confirmed/Completed) that overlap the requested
+        /// dates and any owner-marked blocks (BookedDate). Stock comes from Property.AvailableUnits.
+        /// </summary>
+        public async Task<(bool Available, string? Message, int AvailableUnits)> CheckAvailabilityAsync(int propertyId, DateTime startDate, DateTime endDate, int units)
+        {
+            if (endDate <= startDate)
+            {
+                return (false, "End date must be after start date.", 0);
+            }
+
+            var property = await _context.Properties.AsNoTracking().FirstOrDefaultAsync(p => p.Id == propertyId);
+            if (property == null)
+            {
+                return (false, "Property not found.", 0);
+            }
+
+            if (property.AvailableUnits <= 0)
+            {
+                return (false, "This property is currently sold out.", 0);
+            }
+
+            var hasBlockedDates = await _context.BookedDates
+                .AnyAsync(b => b.PropertyId == propertyId &&
+                               b.EndDate.Date > startDate.Date &&
+                               b.StartDate.Date < endDate.Date);
+            if (hasBlockedDates)
+            {
+                return (false, "The selected dates overlap with a blocked period set by the owner.", 0);
+            }
+
+            var blocks = await _context.BookedDates
+                .Where(b => b.PropertyId == propertyId &&
+                            b.EndDate.Date > startDate.Date &&
+                            b.StartDate.Date < endDate.Date)
+                .CountAsync();
+
+            var reservedForDates = await _context.Orders
+                .Where(o => o.PropertyId == propertyId &&
+                            o.Status != OrderStatus.Cancelled &&
+                            o.Status != OrderStatus.Rejected &&
+                            o.EndDate.Date > startDate.Date &&
+                            o.StartDate.Date < endDate.Date)
+                .SumAsync(o => (int?)o.Units) ?? 0;
+
+            // AvailableUnits is already reduced globally by every active order, so reuse the
+            // full capacity (TotalUnits) minus the units reserved specifically over these dates.
+            var freeForDates = property.TotalUnits - reservedForDates - blocks;
+            if (freeForDates < units)
+            {
+                return (false, $"Only {Math.Max(freeForDates, 0)} unit(s) are free for those dates.", Math.Max(freeForDates, 0));
+            }
+
+            return (true, "Available", Math.Min(property.AvailableUnits, freeForDates));
+        }
+
         public async Task<(bool Success, string? ErrorMessage, Order? Order)> CreateOrderAsync(CheckoutRequest request)
         {
             if (request.EndDate <= request.StartDate)
@@ -48,6 +105,12 @@ namespace RentalSys.Services
             if (property.AvailableUnits < request.Units)
             {
                 return (false, $"Only {property.AvailableUnits} unit(s) available for this property.", null);
+            }
+
+            var (dateAvailable, dateError, _) = await CheckAvailabilityAsync(property.Id, request.StartDate, request.EndDate, request.Units);
+            if (!dateAvailable)
+            {
+                return (false, dateError, null);
             }
 
             var address = await _context.ShippingAddresses

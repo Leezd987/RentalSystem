@@ -35,5 +35,6 @@ namespace RentalSys.Models
 
         public List<Property> Properties { get; set; } = new List<Property>();
         public List<ApplicationUserRole> UserRoles { get; set; } = new List<ApplicationUserRole>();
+        public List<WishlistItem> WishlistItems { get; set; } = new List<WishlistItem>();
     }
 }

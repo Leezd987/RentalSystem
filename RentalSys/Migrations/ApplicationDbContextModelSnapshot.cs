@@ -203,6 +203,56 @@ namespace RentalSys.Migrations
                     b.ToTable("BookedDates");
                 });
 
+            modelBuilder.Entity("RentalSys.Models.Entities.CartItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsSavedForLater")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SessionId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Units")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CartItems");
+                });
+
             modelBuilder.Entity("RentalSys.Models.Entities.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -662,6 +712,40 @@ namespace RentalSys.Migrations
                     b.ToTable("PropertyPhotos");
                 });
 
+            modelBuilder.Entity("RentalSys.Models.Entities.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Reviews");
+                });
+
             modelBuilder.Entity("RentalSys.Models.Entities.ShippingAddress", b =>
                 {
                     b.Property<int>("Id")
@@ -762,6 +846,33 @@ namespace RentalSys.Migrations
                     b.ToTable("TwoFactorTokens");
                 });
 
+            modelBuilder.Entity("RentalSys.Models.Entities.WishlistItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("WishlistItems");
+                });
+
             modelBuilder.Entity("RentalSys.Models.Entities.ApplicationUserRole", b =>
                 {
                     b.HasOne("RentalSys.Models.Entities.ApplicationRole", "Role")
@@ -800,6 +911,24 @@ namespace RentalSys.Migrations
                         .IsRequired();
 
                     b.Navigation("Property");
+                });
+
+            modelBuilder.Entity("RentalSys.Models.Entities.CartItem", b =>
+                {
+                    b.HasOne("RentalSys.Models.Entities.Property", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RentalSys.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Property");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("RentalSys.Models.Entities.Category", b =>
@@ -936,6 +1065,25 @@ namespace RentalSys.Migrations
                     b.Navigation("Property");
                 });
 
+            modelBuilder.Entity("RentalSys.Models.Entities.Review", b =>
+                {
+                    b.HasOne("RentalSys.Models.Entities.Property", "Property")
+                        .WithMany("Reviews")
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RentalSys.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Property");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("RentalSys.Models.Entities.ShippingAddress", b =>
                 {
                     b.HasOne("RentalSys.Models.ApplicationUser", "User")
@@ -958,11 +1106,32 @@ namespace RentalSys.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("RentalSys.Models.Entities.WishlistItem", b =>
+                {
+                    b.HasOne("RentalSys.Models.Entities.Property", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RentalSys.Models.ApplicationUser", "User")
+                        .WithMany("WishlistItems")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Property");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("RentalSys.Models.ApplicationUser", b =>
                 {
                     b.Navigation("Properties");
 
                     b.Navigation("UserRoles");
+
+                    b.Navigation("WishlistItems");
                 });
 
             modelBuilder.Entity("RentalSys.Models.Entities.Category", b =>
@@ -982,6 +1151,8 @@ namespace RentalSys.Migrations
             modelBuilder.Entity("RentalSys.Models.Entities.Property", b =>
                 {
                     b.Navigation("Photos");
+
+                    b.Navigation("Reviews");
                 });
 
             modelBuilder.Entity("RentalSys.Models.Entities.ShippingAddress", b =>

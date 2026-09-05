@@ -1,0 +1,298 @@
+@using System.Collections.Generic
+@using RentalSys.Models.Entities
+@{
+    ViewData["Title"] = "Your Cart";
+    var allItems = (List<CartItem>)Model;
+    var activeItems = allItems.Where(c => !c.IsSavedForLater).ToList();
+    var savedItems = allItems.Where(c => c.IsSavedForLater).ToList();
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index" asp-controller="Catalog">Catalog</a></li>
+        <li class="breadcrumb-item active">Cart</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-4"><i class="bi bi-cart3"></i> Your Cart</h1>
+
+@if (TempData["Success"] is string okMsg)
+{
+    <div class="alert alert-success">@okMsg</div>
+}
+@if (TempData["Error"] is string errMsg)
+{
+    <div class="alert alert-danger">@errMsg</div>
+}
+
+@if (activeItems.Count == 0 && savedItems.Count == 0)
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-cart-x fs-1 d-block mb-2"></i>
+        Your cart is empty. <a asp-action="Index" asp-controller="Catalog">Browse the catalog</a> to find a property.
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <h5 class="fw-bold">Active bookings (@activeItems.Count)</h5>
+            @if (activeItems.Count == 0)
+            {
+                <p class="text-muted">No active items.</p>
+            }
+            @foreach (var item in activeItems)
+            {
+                var primary = item.Property.Photos
+                    .OrderByDescending(p => p.IsPrimary).ThenBy(p => p.DisplayOrder)
+                    .FirstOrDefault();
+                var days = Math.Max(1, (item.EndDate.Date - item.StartDate.Date).Days);
+                var lineTotal = item.Property.Price * item.Units * days;
+
+                <div class="card shadow-sm mb-3 cart-item" data-item-id="@item.Id" data-price="@item.Property.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                @if (primary != null)
+                                {
+                                    <img src="@primary.ImageUrl" class="rounded w-100 cart-thumb" alt="@item.Property.Title" />
+                                }
+                                else
+                                {
+                                    <div class="rounded bg-secondary d-flex align-items-center justify-content-center text-white cart-thumb">
+                                        <i class="bi bi-house-door"></i>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-9">
+                                <div class="d-flex justify-content-between">
+                                    <h6 class="mb-1">
+                                        <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.PropertyId" class="text-decoration-none">@item.Property.Title</a>
+                                    </h6>
+                                    <span class="text-muted small">RM @item.Property.Price.ToString("N0")/day</span>
+                                </div>
+                                <div class="text-muted small mb-2"><i class="bi bi-geo-alt"></i> @item.Property.Address</div>
+
+                                <div class="row g-2 align-items-end mb-2">
+                                    <div class="col-6 col-md-3">
+                                        <label class="form-label small text-muted mb-1">Start</label>
+                                        <input type="date" class="form-control form-control-sm item-start" value="@item.StartDate.ToString("yyyy-MM-dd")" />
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="form-label small text-muted mb-1">End</label>
+                                        <input type="date" class="form-control form-control-sm item-end" value="@item.EndDate.ToString("yyyy-MM-dd")" />
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="form-label small text-muted mb-1">Units</label>
+                                        <input type="number" class="form-control form-control-sm item-units" value="@item.Units" min="1" max="@item.Property.TotalUnits" />
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label class="form-label small text-muted mb-1">Total</label>
+                                        <div class="fw-bold item-total">RM @lineTotal.ToString("N0")</div>
+                                    </div>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(item.Notes))
+                                {
+                                    <div class="text-muted small mb-2"><i class="bi bi-chat-left-text"></i> @item.Notes</div>
+                                }
+
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary cart-update">
+                                        <i class="bi bi-arrow-repeat"></i> Update
+                                    </button>
+                                    <a asp-action="Book" asp-route-id="@item.Id" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-credit-card"></i> Book Now
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary cart-save-later">
+                                        Save for later
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger cart-remove">
+                                        <i class="bi bi-trash"></i> Remove
+                                    </button>
+                                </div>
+                                <div class="cart-item-msg small mt-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (savedItems.Count > 0)
+            {
+                <h5 class="fw-bold mt-4">Saved for later (@savedItems.Count)</h5>
+                @foreach (var item in savedItems)
+                {
+                    var primary = item.Property.Photos
+                        .OrderByDescending(p => p.IsPrimary).ThenBy(p => p.DisplayOrder)
+                        .FirstOrDefault();
+
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center">
+                                @if (primary != null)
+                                {
+                                    <img src="@primary.ImageUrl" class="rounded me-3 wish-thumb" alt="@item.Property.Title" />
+                                }
+                                <div>
+                                    <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.PropertyId" class="text-decoration-none fw-semibold">@item.Property.Title</a>
+                                    <div class="text-muted small">
+                                        @item.StartDate.ToString("dd MMM yyyy") - @item.EndDate.ToString("dd MMM yyyy") &middot; @item.Units unit(s) &middot; RM @item.Property.Price.ToString("N0")/day
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary cart-move-to-cart" data-item-id="@item.Id">Move to cart</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger cart-remove-saved" data-item-id="@item.Id">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm sticky-top" style="top: 72px;">
+                <div class="card-body">
+                    <h5 class="card-title">Cart summary</h5>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Items</span>
+                        <span id="summaryItems">@activeItems.Count</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>Booking lots</span>
+                        <span class="badge bg-warning text-dark">Hold for <span id="summaryDays">~</span></span>
+                    </div>
+                    <hr />
+                    <div class="d-flex justify-content-between fw-bold">
+                        <span>Total/day (all)</span>
+                        <span id="summaryTotal">RM 0</span>
+                    </div>
+                    <small class="text-muted d-block mt-2">Taxes are calculated at checkout. Cart holds expires after the configured time; saved-for-later items never expire.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            const pageToken = function () {
+                const el = document.querySelector('input[name="__RequestVerificationToken"]');
+                return el ? el.value : '';
+            };
+
+            function lineTotalFor(card) {
+                const price = Number(card.data('price'));
+                const units = Math.max(1, Number(card.find('.item-units').val() || 1));
+                const start = new Date(card.find('.item-start').val());
+                const end = new Date(card.find('.item-end').val());
+                let days = 1;
+                if (card.find('.item-end').val() && card.find('.item-start').val() && end > start) {
+                    days = Math.max(1, Math.round((end - start) / 86400000));
+                }
+                return price * units * days;
+            }
+
+            function refreshTotals() {
+                let daily = 0;
+                let daysSum = 0;
+                $('.cart-item').each(function () {
+                    const card = $(this);
+                    const price = Number(card.data('price')) || 0;
+                    const units = Math.max(1, Number(card.find('.item-units').val() || 1));
+                    const start = card.find('.item-start').val();
+                    const end = card.find('.item-end').val();
+                    let days = 1;
+                    if (start && end && new Date(end) > new Date(start)) {
+                        days = Math.max(1, Math.round((new Date(end) - new Date(start)) / 86400000));
+                    }
+                    daily += price * units;
+                    daysSum += days;
+                    card.find('.item-total').text('RM ' + (price * units * days).toLocaleString());
+                });
+                $('#summaryItems').text($('.cart-item').length);
+                $('#summaryDays').text(Math.max(1, daysSum) + ' day(s)');
+                $('#summaryTotal').text('RM ' + daily.toLocaleString());
+            }
+
+            function postTo(action, data, onSuccess) {
+                $.ajax({
+                    url: action,
+                    type: 'POST',
+                    data: data,
+                    headers: { 'RequestVerificationToken': pageToken() },
+                    success: function (res) {
+                        if (res && res.success) {
+                            RentalCatalog.setCartBadge(res.count != null ? res.count : 0);
+                            if (onSuccess) onSuccess(res);
+                        } else {
+                            RentalCatalog.toast((res && res.error) || 'Request failed.', true);
+                        }
+                    },
+                    error: function () { RentalCatalog.toast('Request failed.', true); }
+                });
+            }
+
+            function showCardMsg(container, message, isError) {
+                const el = container.find('.cart-item-msg');
+                el.html('<span class="' + (isError ? 'text-danger' : 'text-success') + '">' + message + '</span>');
+                setTimeout(function () { el.empty(); }, 3000);
+            }
+
+            $('.cart-update').on('click', function () {
+                const card = $(this).closest('.cart-item');
+                const itemId = Number(card.data('itemId'));
+                postTo('/Cart/Update', {
+                    itemId: itemId,
+                    startDate: card.find('.item-start').val(),
+                    endDate: card.find('.item-end').val(),
+                    units: card.find('.item-units').val()
+                }, function (res) {
+                    showCardMsg(card, 'Updated.');
+                    refreshTotals();
+                });
+            });
+
+            $('.cart-remove').on('click', function () {
+                const card = $(this).closest('.cart-item');
+                const itemId = Number(card.data('itemId'));
+                postTo('/Cart/Remove', { itemId: itemId }, function () {
+                    card.fadeOut(200, function () { card.remove(); refreshTotals(); });
+                });
+            });
+
+            $('.cart-save-later').on('click', function () {
+                const card = $(this).closest('.cart-item');
+                const itemId = Number(card.data('itemId'));
+                postTo('/Cart/SaveForLater', { itemId: itemId, saved: true }, function () {
+                    window.location.reload();
+                });
+            });
+
+            $('.cart-move-to-cart').on('click', function () {
+                const card = $(this).closest('.card');
+                const itemId = Number(card.find('.cart-move-to-cart').data('itemId'));
+                postTo('/Cart/SaveForLater', { itemId: itemId, saved: false }, function () {
+                    window.location.reload();
+                });
+            });
+
+            $('.cart-remove-saved').on('click', function () {
+                const card = $(this).closest('.card');
+                const itemId = Number(card.find('.cart-remove-saved').data('itemId'));
+                postTo('/Cart/Remove', { itemId: itemId }, function () {
+                    card.fadeOut(200, function () { card.remove(); });
+                });
+            });
+
+            $('.cart-item').each(function () {
+                const card = $(this);
+                if (isNaN(Number(card.data('price')))) card.data('price', 0);
+            });
+
+            refreshTotals();
+        });
+    </script>
+}

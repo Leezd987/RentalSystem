@@ -24,45 +24,67 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("Owner")))
-                        {
+<ul class="navbar-nav flex-grow-1">
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Categories" asp-action="Index">Categories</a>
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Properties" asp-action="Index">Properties</a>
-                            </li>
-                        }
-                        @if (User.Identity.IsAuthenticated && !User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Orders" asp-action="Index">My Bookings</a>
-                            </li>
-                        }
-                        @if (User.Identity.IsAuthenticated && User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="AdminUsers" asp-action="Index">Admin</a>
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="AdminAuditLogs" asp-action="Index">Audit Logs</a>
+                                <a class="nav-link text-dark" asp-controller="Catalog" asp-action="Index">
+                                    <i class="bi bi-building"></i> Catalog
+                                </a>
                             </li>
+                            @{
+                                var cartCount = Context.Session.GetInt32("CartCount") ?? 0;
+                            }
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="AdminOrders" asp-action="Index">Booking Management</a>
+                                <a class="nav-link text-dark" asp-controller="Cart" asp-action="Index">
+                                    <i class="bi bi-cart3"></i> Cart
+                                    <span class="badge bg-danger cart-badge"
+                                          style="display: @(cartCount > 0 ? "inline" : "none"); font-size: 0.6em; vertical-align: top;">@cartCount</span>
+                                </a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="AdminOrders" asp-action="Charts">Sales Reports</a>
-                            </li>
-                        }
-                    </ul>
+                            @if (User.Identity != null && User.Identity.IsAuthenticated)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="Wishlist" asp-action="Index">
+                                        <i class="bi bi-heart-fill text-danger"></i> Wishlist
+                                    </a>
+                                </li>
+                            }
+                            @if (User.Identity != null && User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("Owner")))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Categories" asp-action="Index">Categories</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-area="" asp-controller="Properties" asp-action="Index">Properties</a>
+                                </li>
+                            }
+                            @if (User.Identity != null && User.Identity.IsAuthenticated && !User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="Orders" asp-action="Index">My Bookings</a>
+                                </li>
+                            }
+                            @if (User.Identity != null && User.Identity.IsAuthenticated && User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="AdminUsers" asp-action="Index">Admin</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="AdminAuditLogs" asp-action="Index">Audit Logs</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="AdminOrders" asp-action="Index">Booking Management</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" asp-controller="AdminOrders" asp-action="Charts">Sales Reports</a>
+                                </li>
+                            }
+                        </ul>
 
                     @* <partial name="_LoginPartial" /> *@
                     <partial name="_LoginPartial" />
@@ -84,7 +106,8 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+<script src="~/js/site.js" asp-append-version="true"></script>
+        <script src="~/js/catalog.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
