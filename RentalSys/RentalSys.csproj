@@ -8,17 +8,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Teammate's Identity packages -->
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="9.0.9" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.9" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="9.0.9" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.9" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.9" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.9" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
 
     <!-- Ordering / Payment (added) -->
     <PackageReference Include="Stripe.net" Version="47.4.0" />
-    <PackageReference Include="SendGrid" Version="9.29.3" />
     <PackageReference Include="Twilio" Version="7.8.1" />
   </ItemGroup>
 

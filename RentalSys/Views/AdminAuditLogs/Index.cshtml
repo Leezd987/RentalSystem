@@ -1,0 +1,157 @@
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-journal-text"></i> Audit Logs</h2>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-2">
+            <div class="col-md-3">
+                <input type="text" id="searchInput" class="form-control" placeholder="Search user, action, IP..." />
+            </div>
+            <div class="col-md-2">
+                <select id="actionFilter" class="form-select">
+                    <option value="">All Actions</option>
+                    <option value="Login Success">Login Success</option>
+                    <option value="Login Failed">Login Failed</option>
+                    <option value="Login Blocked">Login Blocked</option>
+                    <option value="Login Locked">Login Locked</option>
+                    <option value="Login Success (2FA)">Login Success (2FA)</option>
+                    <option value="Logout">Logout</option>
+                    <option value="User Registered">User Registered</option>
+                    <option value="Email Verified">Email Verified</option>
+                    <option value="Profile Updated">Profile Updated</option>
+                    <option value="Profile Photo Updated">Profile Photo Updated</option>
+                    <option value="Password Reset Requested">Password Reset Requested</option>
+                    <option value="Password Reset Completed">Password Reset Completed</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" id="dateFrom" class="form-control" placeholder="From" />
+            </div>
+            <div class="col-md-2">
+                <input type="date" id="dateTo" class="form-control" placeholder="To" />
+            </div>
+            <div class="col-md-2">
+                <select id="sortBy" class="form-select">
+                    <option value="date_desc">Newest First</option>
+                    <option value="date">Oldest First</option>
+                    <option value="action">Action A-Z</option>
+                    <option value="action_desc">Action Z-A</option>
+                    <option value="user">User A-Z</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button id="searchBtn" class="btn btn-outline-primary w-100"><i class="bi bi-search"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Description</th>
+                    <th>IP Address</th>
+                </tr>
+            </thead>
+            <tbody id="logTableBody">
+                <tr><td colspan="5" class="text-center text-muted py-4">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span id="pageInfo" class="text-muted"></span>
+        <nav>
+            <ul id="pagination" class="pagination mb-0"></ul>
+        </nav>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let currentPage = 1;
+const pageSize = 15;
+
+function actionBadge(action) {
+    if (action.includes('Failed') || action.includes('Blocked') || action.includes('Locked'))
+        return '<span class="badge bg-danger">' + esc(action) + '</span>';
+    if (action.includes('Success') || action.includes('Registered') || action.includes('Verified') || action.includes('Updated') || action.includes('Completed'))
+        return '<span class="badge bg-success">' + esc(action) + '</span>';
+    if (action.includes('Requested') || action.includes('Logout'))
+        return '<span class="badge bg-warning text-dark">' + esc(action) + '</span>';
+    return '<span class="badge bg-secondary">' + esc(action) + '</span>';
+}
+
+function loadLogs() {
+    const search = $('#searchInput').val();
+    const actionFilter = $('#actionFilter').val();
+    const dateFrom = $('#dateFrom').val();
+    const dateTo = $('#dateTo').val();
+    const sortBy = $('#sortBy').val();
+
+    $.get('/AdminAuditLogs/List', { search, actionFilter, dateFrom, dateTo, sortBy, page: currentPage, pageSize }, function(data) {
+        console.log('Audit log response:', data);
+        const tbody = $('#logTableBody');
+        tbody.empty();
+
+        if (data.logs.length === 0) {
+            tbody.append('<tr><td colspan="5" class="text-center text-muted py-4">No audit logs found.</td></tr>');
+        } else {
+            data.logs.forEach(l => {
+                const row = `<tr>
+                    <td><small>${esc(l.performedAt)}</small></td>
+                    <td><strong>${esc(l.userName)}</strong><br><small class="text-muted">${esc(l.email)}</small></td>
+                    <td>${actionBadge(l.action)}</td>
+                    <td><small>${esc(l.description)}</small></td>
+                    <td><small class="text-muted">${esc(l.ipAddress)}</small></td>
+                </tr>`;
+                tbody.append(row);
+            });
+        }
+
+        renderPagination(data.totalPages, data.currentPage);
+        $('#pageInfo').text(`Showing ${(data.currentPage - 1) * pageSize + 1}-${Math.min(data.currentPage * pageSize, data.totalCount)} of ${data.totalCount}`);
+    });
+}
+
+function renderPagination(totalPages, current) {
+    const pag = $('#pagination');
+    pag.empty();
+    if (totalPages <= 1) return;
+
+    if (current > 1) pag.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${current - 1});return false;">&laquo;</a></li>`);
+
+    let start = Math.max(1, current - 2);
+    let end = Math.min(totalPages, current + 2);
+    if (start > 1) pag.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(1);return false;">1</a></li>`);
+    if (start > 2) pag.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+    for (let i = start; i <= end; i++) {
+        if (i === current) pag.append(`<li class="page-item active"><a class="page-link" href="#">${i}</a></li>`);
+        else pag.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${i});return false;">${i}</a></li>`);
+    }
+    if (end < totalPages - 1) pag.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+    if (end < totalPages) pag.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${totalPages});return false;">${totalPages}</a></li>`);
+    if (current < totalPages) pag.append(`<li class="page-item"><a class="page-link" href="#" onclick="goToPage(${current + 1});return false;">&raquo;</a></li>`);
+}
+
+function goToPage(p) { currentPage = p; loadLogs(); }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+$(function() {
+    loadLogs();
+    $('#searchBtn').click(function() { currentPage = 1; loadLogs(); });
+    $('#searchInput').on('keypress', function(e) { if (e.which === 13) { currentPage = 1; loadLogs(); } });
+    $('#actionFilter, #sortBy').change(function() { currentPage = 1; loadLogs(); });
+    $('#dateFrom, #dateTo').change(function() { currentPage = 1; loadLogs(); });
+});
+</script>
+}

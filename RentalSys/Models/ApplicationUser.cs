@@ -1,22 +1,39 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using System.ComponentModel.DataAnnotations;
 using RentalSys.Models.Entities;
 
 namespace RentalSys.Models
 {
-    public class ApplicationUser : IdentityUser
+    public class ApplicationUser
     {
+        [Key]
+        [StringLength(450)]
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+
+        [Required]
+        [StringLength(100)]
+        public string UserName { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(200)]
+        public string Email { get; set; } = string.Empty;
+
+        public string? PasswordHash { get; set; }
+
         public string? FirstName { get; set; }
         public string? LastName { get; set; }
+
+        [StringLength(20)]
         public string? PhoneNumber { get; set; }
+
         public string? ProfilePhoto { get; set; }
         public DateTime? DateOfBirth { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;   // fixed: UtcNow
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public bool IsBlocked { get; set; } = false;
+        public bool EmailConfirmed { get; set; } = false;
 
-        // User role: Admin, Owner, Tenant
         public string? UserType { get; set; }
 
-        // ADD THIS — replaces the custom User.Properties navigation
         public List<Property> Properties { get; set; } = new List<Property>();
+        public List<ApplicationUserRole> UserRoles { get; set; } = new List<ApplicationUserRole>();
     }
 }

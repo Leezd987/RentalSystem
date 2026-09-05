@@ -15,10 +15,42 @@ namespace RentalSys.Data
         public DbSet<Property> Properties { get; set; }
         public DbSet<PropertyPhoto> PropertyPhotos { get; set; }
         public DbSet<ApplicationUser> Users { get; set; }
+        public DbSet<ApplicationRole> Roles { get; set; }
+        public DbSet<ApplicationUserRole> UserRoles { get; set; }
+        public DbSet<LoginAttempt> LoginAttempts { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<EmailVerificationToken> EmailVerificationTokens { get; set; }
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+        public DbSet<TwoFactorToken> TwoFactorTokens { get; set; }
+
+        public DbSet<Order> Orders { get; set; }
+        public DbSet<OrderStatusHistory> OrderStatusHistories { get; set; }
+        public DbSet<ShippingAddress> ShippingAddresses { get; set; }
+        public DbSet<Payment> Payments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<ApplicationUser>()
+                .HasIndex(u => u.Email)
+                .IsUnique()
+                .HasFilter("[Email] != ''");
+
+            modelBuilder.Entity<ApplicationUser>()
+                .HasIndex(u => u.UserName)
+                .IsUnique()
+                .HasFilter("[UserName] != ''");
+
+            modelBuilder.Entity<ApplicationUserRole>()
+                .HasOne(ur => ur.User)
+                .WithMany(u => u.UserRoles)
+                .HasForeignKey(ur => ur.UserId);
+
+            modelBuilder.Entity<ApplicationUserRole>()
+                .HasOne(ur => ur.Role)
+                .WithMany()
+                .HasForeignKey(ur => ur.RoleId);
 
             modelBuilder.Entity<Category>()
                 .HasOne(c => c.ParentCategory)
@@ -38,9 +70,6 @@ namespace RentalSys.Data
                 .HasForeignKey(pp => pp.PropertyId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // ============================================
-            // ORDER RELATIONSHIPS 
-            // ============================================
             modelBuilder.Entity<Order>()
                 .HasOne(o => o.Tenant)
                 .WithMany()
@@ -82,16 +111,18 @@ namespace RentalSys.Data
                 .WithMany(o => o.Payments)
                 .HasForeignKey(p => p.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<AuditLog>()
+                .HasOne(a => a.User)
+                .WithMany()
+                .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<LoginAttempt>()
+                .HasOne(l => l.User)
+                .WithMany()
+                .HasForeignKey(l => l.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
         }
-
-        // ORDERING / BOOKING MANAGEMENT (added)
-        public DbSet<Order> Orders { get; set; }
-        public DbSet<OrderStatusHistory> OrderStatusHistories { get; set; }
-        public DbSet<ShippingAddress> ShippingAddresses { get; set; }
-        public DbSet<Payment> Payments { get; set; } 
-
-
-
     }
-
 }

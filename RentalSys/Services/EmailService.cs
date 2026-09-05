@@ -1,15 +1,9 @@
-﻿using RentalSys.Models.Entities;
-using SendGrid;
-using SendGrid.Helpers.Mail;
+﻿using System.Net;
 using System.Net.Mail;
+using RentalSys.Models.Entities;
 
 namespace RentalSys.Services
 {
-    /// <summary>
-    /// Sends email via SendGrid. Requires SendGrid:ApiKey (and optionally
-    /// SendGrid:FromEmail / SendGrid:FromName) in configuration.
-    /// If no key is configured, emails are skipped (logged, not thrown).
-    /// </summary>
     public class EmailService : IEmailService
     {
         private readonly IConfiguration _configuration;
@@ -23,26 +17,43 @@ namespace RentalSys.Services
 
         public async Task SendEmailAsync(string toEmail, string subject, string htmlBody)
         {
-            var apiKey = _configuration["SendGrid:ApiKey"];
-            if (string.IsNullOrWhiteSpace(apiKey))
+            var host = _configuration["Smtp:Host"];
+            var port = int.TryParse(_configuration["Smtp:Port"], out var p) ? p : 587;
+            var username = _configuration["Smtp:Username"];
+            var password = _configuration["Smtp:Password"];
+            var fromEmail = _configuration["Smtp:FromEmail"] ?? "no-reply@rentalsys.com";
+            var fromName = _configuration["Smtp:FromName"] ?? "RentalSys";
+            var enableSsl = bool.TryParse(_configuration["Smtp:EnableSsl"], out var ssl) ? ssl : true;
+
+            if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(username))
             {
-                _logger.LogWarning("SendGrid API key is not configured. Skipping email to {ToEmail}.", toEmail);
+                _logger.LogWarning("SMTP is not configured. Skipping email to {ToEmail}. Subject: {Subject}", toEmail, subject);
                 return;
             }
 
-            var fromEmail = _configuration["SendGrid:FromEmail"] ?? "no-reply@rentalsys.com";
-            var fromName = _configuration["SendGrid:FromName"] ?? "RentalSys";
-
-            var client = new SendGridClient(apiKey);
-            var from = new EmailAddress(fromEmail, fromName);
-            var to = new EmailAddress(toEmail);
-            var msg = MailHelper.CreateSingleEmail(from, to, subject, plainTextContent: null, htmlContent: htmlBody);
-
-            var response = await client.SendEmailAsync(msg);
-            if ((int)response.StatusCode >= 400)
+            try
             {
-                var body = await response.Body.ReadAsStringAsync();
-                _logger.LogError("SendGrid email failed ({StatusCode}): {Body}", response.StatusCode, body);
+                using var client = new SmtpClient(host, port)
+                {
+                    Credentials = new NetworkCredential(username, password),
+                    EnableSsl = enableSsl
+                };
+
+                var message = new MailMessage
+                {
+                    From = new MailAddress(fromEmail, fromName),
+                    Subject = subject,
+                    Body = htmlBody,
+                    IsBodyHtml = true
+                };
+                message.To.Add(toEmail);
+
+                await client.SendMailAsync(message);
+                _logger.LogInformation("Email sent to {ToEmail}: {Subject}", toEmail, subject);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to send email to {ToEmail}", toEmail);
             }
         }
 
@@ -54,9 +65,11 @@ namespace RentalSys.Services
                 <p>Order Number: <strong>{order.OrderNumber}</strong></p>
                 <p>Property: {order.Property?.Title}</p>
                 <p>Period: {order.StartDate:d} - {order.EndDate:d}</p>
+                <p>Subtotal: {order.SubTotal:C}</p>
+                <p>Tax ({order.TaxRate:P0}): {order.TaxAmount:C}</p>
                 <p>Total Amount: {order.TotalAmount:C}</p>
                 <p>Status: {order.Status}</p>
-                <p>We'll text/email you again if the status of your booking changes.</p>";
+                <p>We'll email you again if the status of your booking changes.</p>";
 
             var toEmail = order.Tenant?.Email;
             if (!string.IsNullOrWhiteSpace(toEmail))

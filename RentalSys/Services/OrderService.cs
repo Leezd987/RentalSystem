@@ -9,12 +9,25 @@ namespace RentalSys.Services
         private readonly ApplicationDbContext _context;
         private readonly ISmsService _smsService;
         private readonly IEmailService _emailService;
+        private readonly IConfiguration _configuration;
 
-        public OrderService(ApplicationDbContext context, ISmsService smsService, IEmailService emailService)
+        public OrderService(ApplicationDbContext context, ISmsService smsService, IEmailService emailService, IConfiguration configuration)
         {
             _context = context;
             _smsService = smsService;
             _emailService = emailService;
+            _configuration = configuration;
+        }
+
+        /// <summary>
+        /// Current tax/GST rate (e.g. 0.06 = 6%), read from configuration ("Tax:Rate").
+        /// Falls back to 0 if not configured, so tax is simply skipped rather than erroring.
+        /// </summary>
+        private decimal GetTaxRate()
+        {
+            var raw = _configuration["Tax:Rate"];
+            return decimal.TryParse(raw, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out var rate) ? rate : 0m;
         }
 
         public async Task<(bool Success, string? ErrorMessage, Order? Order)> CreateOrderAsync(CheckoutRequest request)
@@ -53,7 +66,11 @@ namespace RentalSys.Services
             property.UpdatedAt = DateTime.Now;
 
             var days = Math.Max(1, (request.EndDate.Date - request.StartDate.Date).Days);
-            var totalAmount = property.Price * request.Units * days;
+            var subTotal = property.Price * request.Units * days;
+
+            var taxRate = GetTaxRate();
+            var taxAmount = Math.Round(subTotal * taxRate, 2, MidpointRounding.AwayFromZero);
+            var totalAmount = subTotal + taxAmount;
 
             var order = new Order
             {
@@ -65,6 +82,9 @@ namespace RentalSys.Services
                 EndDate = request.EndDate,
                 Units = request.Units,
                 UnitPrice = property.Price,
+                SubTotal = subTotal,
+                TaxRate = taxRate,
+                TaxAmount = taxAmount,
                 TotalAmount = totalAmount,
                 Status = OrderStatus.Pending,
                 PaymentStatus = OrderPaymentStatus.Unpaid,

@@ -59,6 +59,19 @@ namespace RentalSys.Models.Entities
         public decimal UnitPrice { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
+        public decimal SubTotal { get; set; }
+
+        /// <summary>
+        /// Tax rate applied at the time of booking (e.g. 0.06 = 6%). Stored per-order
+        /// so historical bookings keep the rate that was in effect when they were made.
+        /// </summary>
+        [Column(TypeName = "decimal(5,4)")]
+        public decimal TaxRate { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal TaxAmount { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
         public decimal TotalAmount { get; set; }
 
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
