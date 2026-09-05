@@ -131,5 +131,33 @@ namespace RentalSys.Controllers
                 totalOrders = await _context.Orders.CountAsync()
             });
         }
+
+        // POST: Admin/Orders/ClearAllBookings
+        // Dev/testing utility: wipes all Order-related test data.
+        // Does NOT touch Users, Properties, Categories, Cart, Catalog, etc.
+        [HttpPost("ClearAllBookings")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ClearAllBookings()
+        {
+            if (!_currentUser.IsAdmin()) return Forbid();
+
+            await _context.Database.ExecuteSqlRawAsync("DELETE FROM OrderStatusHistories");
+            await _context.Database.ExecuteSqlRawAsync("DELETE FROM Payments");
+            await _context.Database.ExecuteSqlRawAsync("DELETE FROM Orders");
+
+            // Since bookings are gone, reset every property's stock back to full
+            // (any units that were deducted by now-deleted orders are restored).
+            var properties = await _context.Properties.ToListAsync();
+            foreach (var property in properties)
+            {
+                property.AvailableUnits = property.TotalUnits;
+                property.Status = PropertyStatus.Available;
+                property.UpdatedAt = DateTime.Now;
+            }
+            await _context.SaveChangesAsync();
+
+            TempData["Message"] = "All bookings have been cleared and property availability reset.";
+            return RedirectToAction(nameof(Index));
+        }
     }
 }

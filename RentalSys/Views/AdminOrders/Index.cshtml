@@ -20,6 +20,11 @@
 
 <p>
     <a asp-action="Charts" class="btn btn-outline-primary">View Sales Charts</a>
+    <form asp-action="ClearAllBookings" method="post" class="d-inline"
+        onsubmit="return confirm('This will permanently delete ALL bookings, payments, and status history. This cannot be undone. Are you sure?');">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-outline-danger">Clear All Test Bookings</button>
+    </form>
 </p>
 
 <ul class="nav nav-pills mb-3">
