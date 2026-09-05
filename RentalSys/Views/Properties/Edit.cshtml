@@ -10,7 +10,7 @@
 <hr />
 <div class="row">
     <div class="col-md-8">
-        <form asp-action="Edit" method="post">
+        <form asp-action="Edit" method="post" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
             <div asp-validation-summary="All" class="text-danger"></div>
             <input type="hidden" asp-for="Id" />
@@ -112,11 +112,154 @@
                 </div>
             </div>
 
+            <!-- Drag and Drop Photo Upload -->
             <div class="form-group mb-3">
                 <label class="control-label">Add More Photos</label>
-                <input type="file" name="Photos" class="form-control" accept="image/*" multiple />
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-zone-content">
+                        <p><strong>Drag & Drop Photos Here</strong></p>
+                        <p class="text-muted">or click to select files</p>
+                        <input type="file" name="PropertyPhotos" id="fileInput" class="form-control" accept="image/*" multiple style="display:none;" />
+                    </div>
+                </div>
+                <div id="photoPreview" class="row mt-3"></div>
                 <small class="text-muted">Upload additional photos</small>
             </div>
+
+            <style>
+                .drop-zone {
+                    border: 2px dashed #6c757d;
+                    border-radius: 10px;
+                    padding: 30px;
+                    text-align: center;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    background-color: #f8f9fa;
+                    min-height: 150px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+
+                    .drop-zone:hover, .drop-zone.dragover {
+                        border-color: #0d6efd;
+                        background-color: #e7f1ff;
+                    }
+
+                .drop-zone-content {
+                    pointer-events: none;
+                }
+
+                .preview-img {
+                    width: 100px;
+                    height: 100px;
+                    object-fit: cover;
+                    border-radius: 5px;
+                    margin: 5px;
+                    border: 1px solid #ddd;
+                }
+
+                .preview-container {
+                    position: relative;
+                    display: inline-block;
+                }
+
+                .remove-btn {
+                    position: absolute;
+                    top: -8px;
+                    right: -8px;
+                    background: red;
+                    color: white;
+                    border: none;
+                    border-radius: 50%;
+                    width: 22px;
+                    height: 22px;
+                    font-size: 12px;
+                    cursor: pointer;
+                    line-height: 22px;
+                    text-align: center;
+                }
+            </style>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const dropZone = document.getElementById('dropZone');
+                    const fileInput = document.getElementById('fileInput');
+                    const photoPreview = document.getElementById('photoPreview');
+                    const files = [];
+
+                    // Click to select files
+                    dropZone.addEventListener('click', function() {
+                        fileInput.click();
+                    });
+
+                    // Drag and drop events
+                    dropZone.addEventListener('dragover', function(e) {
+                        e.preventDefault();
+                        dropZone.classList.add('dragover');
+                    });
+
+                    dropZone.addEventListener('dragleave', function(e) {
+                        e.preventDefault();
+                        dropZone.classList.remove('dragover');
+                    });
+
+                    dropZone.addEventListener('drop', function(e) {
+                        e.preventDefault();
+                        dropZone.classList.remove('dragover');
+                        const droppedFiles = e.dataTransfer.files;
+                        addFiles(droppedFiles);
+                    });
+
+                    // File input change
+                    fileInput.addEventListener('change', function(e) {
+                        addFiles(e.target.files);
+                        fileInput.value = '';
+                    });
+
+                    function addFiles(newFiles) {
+                        for (let i = 0; i < newFiles.length; i++) {
+                            files.push(newFiles[i]);
+                        }
+                        renderPreview();
+                        updateFileInput();
+                    }
+
+                    function removeFile(index) {
+                        files.splice(index, 1);
+                        renderPreview();
+                        updateFileInput();
+                    }
+
+                    function renderPreview() {
+                        photoPreview.innerHTML = '';
+                        files.forEach(function(file, index) {
+                            const reader = new FileReader();
+                            reader.onload = function(e) {
+                                const container = document.createElement('div');
+                                container.className = 'col-md-3 preview-container';
+                                container.innerHTML = `
+                                    <img src="${e.target.result}" class="preview-img" />
+                                    <button type="button" class="remove-btn" onclick="window.removeFile(${index})">×</button>
+                                `;
+                                photoPreview.appendChild(container);
+                            };
+                            reader.readAsDataURL(file);
+                        });
+                    }
+
+                    // Make removeFile global
+                    window.removeFile = removeFile;
+
+                    function updateFileInput() {
+                        const dataTransfer = new DataTransfer();
+                        files.forEach(function(file) {
+                            dataTransfer.items.add(file);
+                        });
+                        fileInput.files = dataTransfer.files;
+                    }
+                });
+            </script>
 
             @if (Model.Photos != null && Model.Photos.Any())
             {
@@ -139,6 +282,33 @@
                 </div>
             }
 
+            <!-- Location Picker with OpenStreetMap -->
+            <div class="form-group mb-3">
+                <label class="control-label">Property Location</label>
+                <div class="input-group mb-2">
+                    <input type="text" id="locationSearch" class="form-control" placeholder="Search address..." />
+                    <button type="button" class="btn btn-primary" onclick="searchAddress(document.getElementById('locationSearch').value)">Search</button>
+                </div>
+                <div id="map" style="width:100%; height:300px; border:1px solid #ddd; border-radius:5px;"></div>
+                <div class="row mt-2">
+                    <div class="col-md-6">
+                        <label>Latitude</label>
+                        <input asp-for="Latitude" id="latitude" class="form-control" readonly />
+                    </div>
+                    <div class="col-md-6">
+                        <label>Longitude</label>
+                        <input asp-for="Longitude" id="longitude" class="form-control" readonly />
+                    </div>
+                </div>
+                <small class="text-muted">Click on the map or search for a location</small>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="control-label">Video Tour URL</label>
+                <input asp-for="VideoUrl" class="form-control" placeholder="Enter YouTube or video URL" />
+                <small class="text-muted">Paste a YouTube link or video URL</small>
+            </div>
+
             <div class="form-group">
                 <button type="submit" class="btn btn-primary">Save</button>
                 <a asp-action="Index" class="btn btn-secondary">Back to List</a>
@@ -151,4 +321,76 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize map
+        var map = L.map('map').setView([3.139, 101.6869], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        var marker = L.marker([3.139, 101.6869], { draggable: true }).addTo(map);
+
+        marker.on('dragend', function(e) {
+            var pos = marker.getLatLng();
+            document.getElementById('latitude').value = pos.lat.toFixed(6);
+            document.getElementById('longitude').value = pos.lng.toFixed(6);
+            reverseGeocode(pos.lat, pos.lng);
+        });
+
+        map.on('click', function(e) {
+            var lat = e.latlng.lat;
+            var lng = e.latlng.lng;
+            marker.setLatLng([lat, lng]);
+            document.getElementById('latitude').value = lat.toFixed(6);
+            document.getElementById('longitude').value = lng.toFixed(6);
+            reverseGeocode(lat, lng);
+        });
+
+        async function searchAddress(query) {
+            if (!query || query.trim() === '') {
+                alert('Please enter an address to search');
+                return;
+            }
+            try {
+                var response = await fetch(
+                    'https://nominatim.openstreetmap.org/search?q=' + encodeURIComponent(query) + '&format=json&limit=1'
+                );
+                var data = await response.json();
+                if (data.length > 0) {
+                    var lat = parseFloat(data[0].lat);
+                    var lon = parseFloat(data[0].lon);
+                    map.setView([lat, lon], 16);
+                    marker.setLatLng([lat, lon]);
+                    document.getElementById('latitude').value = lat.toFixed(6);
+                    document.getElementById('longitude').value = lon.toFixed(6);
+                    if (data[0].display_name) {
+                        document.getElementById('Address').value = data[0].display_name;
+                    }
+                } else {
+                    alert('Address not found. Please try a different search term.');
+                }
+            } catch (error) {
+                console.log('Search error:', error);
+                alert('Error searching for address. Please try again.');
+            }
+        }
+
+        async function reverseGeocode(lat, lng) {
+            try {
+                var response = await fetch(
+                    'https://nominatim.openstreetmap.org/reverse?lat=' + lat + '&lon=' + lng + '&format=json'
+                );
+                var data = await response.json();
+                if (data && data.display_name) {
+                    document.getElementById('Address').value = data.display_name;
+                }
+            } catch (error) {
+                console.log('Reverse geocode error:', error);
+            }
+        }
+    </script>
 }

@@ -4,9 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using RentalSys.Data;
 using RentalSys.Models;
 using RentalSys.Models.Entities;
+using Microsoft.AspNetCore.Authorization;
 
 namespace RentalSys.Controllers
 {
+    [Authorize(Roles = "Admin,Owner")]
     public class CategoriesController : Controller
     {
         private readonly ApplicationDbContext _context;

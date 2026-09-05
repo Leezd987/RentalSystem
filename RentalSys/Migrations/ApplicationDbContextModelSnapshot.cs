@@ -170,6 +170,39 @@ namespace RentalSys.Migrations
                     b.ToTable("AuditLogs");
                 });
 
+            modelBuilder.Entity("RentalSys.Models.Entities.BookedDate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GuestName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId");
+
+                    b.ToTable("BookedDates");
+                });
+
             modelBuilder.Entity("RentalSys.Models.Entities.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -580,6 +613,9 @@ namespace RentalSys.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("VideoUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("ViewCount")
                         .HasColumnType("int");
 
@@ -753,6 +789,17 @@ namespace RentalSys.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RentalSys.Models.Entities.BookedDate", b =>
+                {
+                    b.HasOne("RentalSys.Models.Entities.Property", "Property")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Property");
                 });
 
             modelBuilder.Entity("RentalSys.Models.Entities.Category", b =>

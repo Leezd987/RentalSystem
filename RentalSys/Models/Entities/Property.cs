@@ -53,6 +53,7 @@ namespace RentalSys.Models.Entities
         public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
         public List<PropertyPhoto> Photos { get; set; } = new List<PropertyPhoto>();
+        public string? VideoUrl { get; set; }
 
         public ValidationResult ValidateAvailableUnits()
         {
