@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,23 @@ namespace RentalSys
                     options.Cookie.HttpOnly = true;
                     options.Cookie.SameSite = SameSiteMode.Lax;
                     options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+
+                    options.Events.OnValidatePrincipal = async context =>
+                    {
+                        var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                        if (string.IsNullOrEmpty(userId))
+                        {
+                            context.RejectPrincipal();
+                            return;
+                        }
+
+                        var db = context.HttpContext.RequestServices
+                            .GetRequiredService<ApplicationDbContext>();
+                        var exists = await db.Users.AsNoTracking()
+                            .AnyAsync(u => u.Id == userId);
+                        if (!exists)
+                            context.RejectPrincipal();
+                    };
                 });
 
             builder.Services.AddControllersWithViews();
