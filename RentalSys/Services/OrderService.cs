@@ -283,6 +283,8 @@ namespace RentalSys.Services
 
             if (order == null) return;
 
+            var oldStatus = order.Status;
+
             order.PaymentStatus = OrderPaymentStatus.Paid;
             order.StripePaymentIntentId = paymentIntentId;
             if (order.Status == OrderStatus.Pending)
@@ -290,6 +292,19 @@ namespace RentalSys.Services
                 order.Status = OrderStatus.Confirmed;
             }
             order.UpdatedAt = DateTime.Now;
+
+            if (oldStatus != order.Status)
+            {
+                _context.OrderStatusHistories.Add(new OrderStatusHistory
+                {
+                    OrderId = order.Id,
+                    OldStatus = oldStatus,
+                    NewStatus = order.Status,
+                    ChangedByUserId = order.TenantId,
+                    Notes = "Payment received via Stripe.",
+                    ChangedAt = DateTime.Now
+                });
+            }
 
             await _context.SaveChangesAsync();
 
