@@ -13,6 +13,7 @@ namespace RentalSys.Services
         Task<bool> DeleteAsync(string id);
         Task<bool> BlockUnblockAsync(string id, bool block);
         Task<bool> ChangePasswordAsync(string id, string newPassword);
+        Task<bool> IsPasswordReusedAsync(string id, string newPassword);
         Task<bool> UpdateProfileAsync(string id, string firstName, string lastName, string phoneNumber, DateTime? dateOfBirth);
         Task<bool> UpdateProfilePhotoAsync(string id, string photoPath);
         Task<List<ApplicationUser>> GetByRoleAsync(string role);

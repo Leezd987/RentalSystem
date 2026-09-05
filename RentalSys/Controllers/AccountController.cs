@@ -46,7 +46,7 @@ namespace RentalSys.Controllers
                 return RedirectToAction("Index", "Home");
 
             ViewBag.ReturnUrl = returnUrl;
-            ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
+            PrepareCaptchaView();
             return View();
         }
 
@@ -54,18 +54,18 @@ namespace RentalSys.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
-            if (!_captchaService.ValidateAnswer(HttpContext, model.CaptchaAnswer))
+            ViewBag.ReturnUrl = returnUrl;
+
+            if (!await _captchaService.ValidateAsync(HttpContext, model.HCaptchaToken, model.CaptchaAnswer))
             {
-                ModelState.AddModelError(string.Empty, "Incorrect captcha answer.");
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
-                ViewBag.ReturnUrl = returnUrl;
+                ModelState.AddModelError(string.Empty, "Please complete the captcha.");
+                PrepareCaptchaView();
                 return View(model);
             }
 
             if (!ModelState.IsValid)
             {
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
-                ViewBag.ReturnUrl = returnUrl;
+                PrepareCaptchaView();
                 return View(model);
             }
 
@@ -75,8 +75,7 @@ namespace RentalSys.Controllers
                 await _authService.RecordLoginAttemptAsync(model.Email, false, Ip, UA, null);
                 await _auditService.LogAsync(null, "Login Failed", $"Failed login attempt for {model.Email}", Ip, UA);
                 ModelState.AddModelError(string.Empty, "Invalid email or password.");
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
-                ViewBag.ReturnUrl = returnUrl;
+                PrepareCaptchaView();
                 return View(model);
             }
 
@@ -84,8 +83,7 @@ namespace RentalSys.Controllers
             {
                 await _auditService.LogAsync(user.Id, "Login Blocked", "Blocked user attempted login", Ip, UA);
                 ModelState.AddModelError(string.Empty, "Your account has been blocked. Please contact support.");
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
-                ViewBag.ReturnUrl = returnUrl;
+                PrepareCaptchaView();
                 return View(model);
             }
 
@@ -94,8 +92,7 @@ namespace RentalSys.Controllers
             {
                 await _auditService.LogAsync(user.Id, "Login Locked", "Account temporarily locked after 3 failed attempts", Ip, UA);
                 ModelState.AddModelError(string.Empty, "Account temporarily locked due to multiple failed attempts. Please try again in 5 minutes.");
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
-                ViewBag.ReturnUrl = returnUrl;
+                PrepareCaptchaView();
                 return View(model);
             }
 
@@ -107,8 +104,7 @@ namespace RentalSys.Controllers
                     ? $"Invalid email or password. {remaining + 1} attempt(s) remaining before lockout."
                     : "Account temporarily locked. Please try again in 5 minutes.");
                 await _auditService.LogAsync(user.Id, "Login Failed", $"Wrong password ({remaining + 1} attempts left)", Ip, UA);
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
-                ViewBag.ReturnUrl = returnUrl;
+                PrepareCaptchaView();
                 return View(model);
             }
 
@@ -187,7 +183,7 @@ namespace RentalSys.Controllers
             if (User.Identity?.IsAuthenticated == true)
                 return RedirectToAction("Index", "Home");
 
-            ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
+            PrepareCaptchaView();
             return View();
         }
 
@@ -195,30 +191,30 @@ namespace RentalSys.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
-            if (!_captchaService.ValidateAnswer(HttpContext, model.CaptchaAnswer))
+            if (!await _captchaService.ValidateAsync(HttpContext, model.HCaptchaToken, model.CaptchaAnswer))
             {
-                ModelState.AddModelError(string.Empty, "Incorrect captcha answer.");
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
+                ModelState.AddModelError(string.Empty, "Please complete the captcha.");
+                PrepareCaptchaView();
                 return View(model);
             }
 
             if (!ModelState.IsValid)
             {
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
+                PrepareCaptchaView();
                 return View(model);
             }
 
             if (await _authService.EmailExistsAsync(model.Email))
             {
                 ModelState.AddModelError("Email", "An account with this email already exists.");
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
+                PrepareCaptchaView();
                 return View(model);
             }
 
             if (await _authService.UserNameExistsAsync(model.UserName))
             {
                 ModelState.AddModelError("UserName", "This username is already taken.");
-                ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
+                PrepareCaptchaView();
                 return View(model);
             }
 
@@ -355,6 +351,12 @@ namespace RentalSys.Controllers
                 return View(model);
             }
 
+            if (await _authService.IsPasswordReusedAsync(model.UserId, model.NewPassword))
+            {
+                ModelState.AddModelError(string.Empty, "You cannot reuse one of your previous 4 passwords.");
+                return View(model);
+            }
+
             var success = await _authService.ResetPasswordAsync(model.UserId, model.Token, model.NewPassword);
             if (!success)
             {
@@ -371,6 +373,13 @@ namespace RentalSys.Controllers
         public IActionResult AccessDenied()
         {
             return View();
+        }
+
+        private void PrepareCaptchaView()
+        {
+            ViewBag.UseHCaptcha = _captchaService.UseHCaptcha;
+            ViewBag.HCaptchaSiteKey = _captchaService.SiteKey;
+            ViewBag.CaptchaQuestion = _captchaService.GenerateChallenge(HttpContext);
         }
 
         private async Task<bool> TrySendEmailAsync(string toEmail, string subject, string body)

@@ -22,6 +22,7 @@ namespace RentalSys.Data
         public DbSet<EmailVerificationToken> EmailVerificationTokens { get; set; }
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         public DbSet<TwoFactorToken> TwoFactorTokens { get; set; }
+        public DbSet<PasswordHistory> PasswordHistories { get; set; }
 
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderStatusHistory> OrderStatusHistories { get; set; }
@@ -123,6 +124,12 @@ namespace RentalSys.Data
                 .WithMany()
                 .HasForeignKey(l => l.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<PasswordHistory>()
+                .HasOne(p => p.User)
+                .WithMany()
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

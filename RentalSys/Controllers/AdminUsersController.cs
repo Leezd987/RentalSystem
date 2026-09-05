@@ -203,6 +203,12 @@ namespace RentalSys.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            if (await _userService.IsPasswordReusedAsync(model.UserId, model.NewPassword))
+            {
+                ModelState.AddModelError(string.Empty, "Your new password must not be the same as any of your previous 4 passwords.");
+                return View(model);
+            }
+
             var success = await _userService.ChangePasswordAsync(model.UserId, model.NewPassword);
             if (!success) return NotFound();
 

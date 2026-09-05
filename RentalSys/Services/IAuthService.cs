@@ -21,6 +21,7 @@ namespace RentalSys.Services
         Task<string> GeneratePasswordResetTokenAsync(string userId);
         Task<bool> ValidatePasswordResetTokenAsync(string userId, string token);
         Task<bool> ResetPasswordAsync(string userId, string token, string newPassword);
+        Task<bool> IsPasswordReusedAsync(string userId, string newPassword);
         Task<string> GenerateEmailVerificationOtpAsync(string userId);
         Task<bool> VerifyEmailOtpAsync(string userId, string otpCode);
         Task<string> GenerateTwoFactorCodeAsync(string userId);

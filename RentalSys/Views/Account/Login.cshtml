@@ -30,18 +30,34 @@
                     </div>
                     <div class="mb-3">
                         <label asp-for="Password" class="form-label"></label>
-                        <input asp-for="Password" class="form-control" placeholder="Enter password" />
+                        <div class="input-group">
+                            <input asp-for="Password" id="Password" class="form-control" placeholder="Enter password" />
+                            <button type="button" class="btn btn-outline-secondary" data-password-toggle="Password" title="Show/hide password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                         <span asp-validation-for="Password" class="text-danger"></span>
                     </div>
                     <div class="mb-3 form-check">
                         <input asp-for="RememberMe" class="form-check-input" />
                         <label asp-for="RememberMe" class="form-check-label"></label>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">@ViewBag.CaptchaQuestion</label>
-                        <input asp-for="CaptchaAnswer" class="form-control" placeholder="Enter your answer" />
-                        <span asp-validation-for="CaptchaAnswer" class="text-danger"></span>
-                    </div>
+                    @if (ViewBag.UseHCaptcha)
+                    {
+                        <div class="mb-3">
+                            <div class="h-captcha" data-sitekey="@ViewBag.HCaptchaSiteKey" data-callback="onCaptchaSuccess"></div>
+                            <span asp-validation-for="CaptchaAnswer" class="text-danger"></span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">@ViewBag.CaptchaQuestion</label>
+                            <input asp-for="CaptchaAnswer" class="form-control" placeholder="Enter your answer" />
+                            <span asp-validation-for="CaptchaAnswer" class="text-danger"></span>
+                        </div>
+                    }
+                    <input type="hidden" asp-for="HCaptchaToken" />
                     <button type="submit" class="btn btn-primary w-100">Login</button>
                 </form>
 
@@ -60,4 +76,13 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    @if (ViewBag.UseHCaptcha)
+    {
+        <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+        <script>
+            window.onCaptchaSuccess = function (token) {
+                document.getElementById('HCaptchaToken').value = token;
+            };
+        </script>
+    }
 }

@@ -15,9 +15,10 @@ namespace RentalSys.Models.ViewModels
         [Display(Name = "Remember me")]
         public bool RememberMe { get; set; }
 
-        [Required(ErrorMessage = "Please answer the math question")]
         [Display(Name = "Captcha")]
-        public string CaptchaAnswer { get; set; } = string.Empty;
+        public string? CaptchaAnswer { get; set; }
+
+        public string? HCaptchaToken { get; set; }
     }
 
     public class RegisterViewModel
@@ -32,7 +33,9 @@ namespace RentalSys.Models.ViewModels
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Password is required")]
-        [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be at least 8 characters")]
+        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).+$",
+            ErrorMessage = "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character")]
         [DataType(DataType.Password)]
         [Display(Name = "Password")]
         public string Password { get; set; } = string.Empty;
@@ -57,9 +60,10 @@ namespace RentalSys.Models.ViewModels
         [Display(Name = "Account Type")]
         public string UserType { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Please answer the math question")]
         [Display(Name = "Captcha")]
-        public string CaptchaAnswer { get; set; } = string.Empty;
+        public string? CaptchaAnswer { get; set; }
+
+        public string? HCaptchaToken { get; set; }
     }
 
     public class ForgotPasswordViewModel
@@ -75,7 +79,9 @@ namespace RentalSys.Models.ViewModels
         public string Token { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Password is required")]
-        [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be at least 8 characters")]
+        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).+$",
+            ErrorMessage = "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character")]
         [DataType(DataType.Password)]
         [Display(Name = "New Password")]
         public string NewPassword { get; set; } = string.Empty;

@@ -52,6 +52,7 @@ namespace RentalSys
                 });
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddHttpClient();
 
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddSession(options =>
@@ -67,10 +68,52 @@ namespace RentalSys
             builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
             builder.Services.AddScoped<IEmailService, EmailService>();
             builder.Services.AddScoped<ISmsService, SmsService>();
-            builder.Services.AddScoped<ICaptchaService, MathCaptchaService>();
+            builder.Services.AddScoped<ICaptchaService, HCaptchaService>();
             builder.Services.AddScoped<IAuditService, AuditService>();
 
             var app = builder.Build();
+
+            app.Use(async (context, next) =>
+            {
+                context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                context.Response.Headers["X-Frame-Options"] = "DENY";
+                context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+                context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
+                context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+
+                if (app.Environment.IsDevelopment())
+                {
+                    context.Response.Headers["Content-Security-Policy"] =
+                        "default-src 'self';" +
+                        "script-src 'self' 'unsafe-inline' https://code.jquery.com https://js.hcaptcha.com;" +
+                        "style-src 'self' 'unsafe-inline' https://code.jquery.com https://cdn.jsdelivr.net;" +
+                        "font-src 'self' https://cdn.jsdelivr.net;" +
+                        "img-src 'self' data: blob: https://*.hcaptcha.com;" +
+                        "frame-src https://*.hcaptcha.com https://newassets.hcaptcha.com;" +
+                        "connect-src 'self' http://localhost:* ws://localhost:* https://*.hcaptcha.com;" +
+                        "object-src 'none';" +
+                        "base-uri 'self';" +
+                        "frame-ancestors 'none';" +
+                        "form-action 'self'";
+                }
+                else
+                {
+                    context.Response.Headers["Content-Security-Policy"] =
+                        "default-src 'self';" +
+                        "script-src 'self' 'unsafe-inline' https://code.jquery.com https://js.hcaptcha.com;" +
+                        "style-src 'self' 'unsafe-inline' https://code.jquery.com https://cdn.jsdelivr.net;" +
+                        "font-src 'self' https://cdn.jsdelivr.net;" +
+                        "img-src 'self' data: blob: https://*.hcaptcha.com;" +
+                        "frame-src https://*.hcaptcha.com https://newassets.hcaptcha.com;" +
+                        "connect-src 'self' https://*.hcaptcha.com;" +
+                        "object-src 'none';" +
+                        "base-uri 'self';" +
+                        "frame-ancestors 'none';" +
+                        "form-action 'self'";
+                }
+
+                await next();
+            });
 
             using (var scope = app.Services.CreateScope())
             {
@@ -86,6 +129,7 @@ namespace RentalSys
             else
             {
                 app.UseExceptionHandler("/Home/Error");
+                app.UseHsts();
             }
 
             app.UseRouting();

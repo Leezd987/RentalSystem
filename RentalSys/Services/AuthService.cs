@@ -19,6 +19,7 @@ namespace RentalSys.Services
         private const int OtpLength = 6;
         private const int OtpExpiryMinutes = 10;
         private const int ResetTokenExpiryMinutes = 30;
+        private const int PasswordHistoryCount = 4;
 
         public AuthService(ApplicationDbContext context)
         {
@@ -68,6 +69,12 @@ namespace RentalSys.Services
             user.PasswordHash = _passwordHasher.HashPassword(user, password);
 
             _context.Users.Add(user);
+            _context.PasswordHistories.Add(new PasswordHistory
+            {
+                UserId = user.Id,
+                PasswordHash = user.PasswordHash,
+                CreatedAt = DateTime.UtcNow
+            });
             await _context.SaveChangesAsync();
 
             var role = await _context.Roles.FirstOrDefaultAsync(r => r.Name == userType);
@@ -222,11 +229,52 @@ namespace RentalSys.Services
             var user = await _context.Users.FindAsync(userId);
             if (user == null) return false;
 
+            if (await IsPasswordReusedAsync(userId, newPassword)) return false;
+
             user.PasswordHash = _passwordHasher.HashPassword(user, newPassword);
             resetToken.IsUsed = true;
+            await AddPasswordHistoryAsync(userId, user.PasswordHash);
 
             await _context.SaveChangesAsync();
             return true;
+        }
+
+        public async Task<bool> IsPasswordReusedAsync(string userId, string newPassword)
+        {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return false;
+
+            var history = await _context.PasswordHistories
+                .Where(p => p.UserId == userId)
+                .OrderByDescending(p => p.CreatedAt)
+                .Take(PasswordHistoryCount)
+                .ToListAsync();
+
+            foreach (var entry in history)
+            {
+                var result = _passwordHasher.VerifyHashedPassword(user, entry.PasswordHash, newPassword);
+                if (result == PasswordVerificationResult.Success)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private async Task AddPasswordHistoryAsync(string userId, string passwordHash)
+        {
+            _context.PasswordHistories.Add(new PasswordHistory
+            {
+                UserId = userId,
+                PasswordHash = passwordHash,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            var overflow = await _context.PasswordHistories
+                .Where(p => p.UserId == userId)
+                .OrderByDescending(p => p.CreatedAt)
+                .Skip(PasswordHistoryCount)
+                .ToListAsync();
+            _context.PasswordHistories.RemoveRange(overflow);
         }
 
         public async Task<string> GenerateEmailVerificationOtpAsync(string userId)
