@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RentalSys.Data;
 using RentalSys.Models.Entities;
@@ -6,6 +7,7 @@ using RentalSys.Services;
 
 namespace RentalSys.Controllers
 {
+    [Authorize(Roles = "Admin")]
     [Route("Admin/Orders")]
     public class AdminOrdersController : Controller
     {
