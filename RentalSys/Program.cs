@@ -92,12 +92,12 @@ namespace RentalSys
                 {
                     context.Response.Headers["Content-Security-Policy"] =
                         "default-src 'self';" +
-                        "script-src 'self' 'unsafe-inline' https://code.jquery.com https://js.hcaptcha.com;" +
+                        "script-src 'self' 'unsafe-inline' https://code.jquery.com https://js.hcaptcha.com https://js.stripe.com https://cdn.jsdelivr.net;" +
                         "style-src 'self' 'unsafe-inline' https://code.jquery.com https://cdn.jsdelivr.net;" +
                         "font-src 'self' https://cdn.jsdelivr.net;" +
                         "img-src 'self' data: blob: https://*.hcaptcha.com;" +
-                        "frame-src https://*.hcaptcha.com https://newassets.hcaptcha.com;" +
-                        "connect-src 'self' http://localhost:* ws://localhost:* https://*.hcaptcha.com;" +
+                        "frame-src https://*.hcaptcha.com https://newassets.hcaptcha.com https://js.stripe.com https://hooks.stripe.com;" +
+                        "connect-src 'self' http://localhost:* ws://localhost:* https://*.hcaptcha.com https://api.stripe.com;" +
                         "object-src 'none';" +
                         "base-uri 'self';" +
                         "frame-ancestors 'none';" +
@@ -107,12 +107,12 @@ namespace RentalSys
                 {
                     context.Response.Headers["Content-Security-Policy"] =
                         "default-src 'self';" +
-                        "script-src 'self' 'unsafe-inline' https://code.jquery.com https://js.hcaptcha.com;" +
+                        "script-src 'self' 'unsafe-inline' https://code.jquery.com https://js.hcaptcha.com https://js.stripe.com https://cdn.jsdelivr.net;" +
                         "style-src 'self' 'unsafe-inline' https://code.jquery.com https://cdn.jsdelivr.net;" +
                         "font-src 'self' https://cdn.jsdelivr.net;" +
                         "img-src 'self' data: blob: https://*.hcaptcha.com;" +
-                        "frame-src https://*.hcaptcha.com https://newassets.hcaptcha.com;" +
-                        "connect-src 'self' https://*.hcaptcha.com;" +
+                        "frame-src https://*.hcaptcha.com https://newassets.hcaptcha.com https://js.stripe.com https://hooks.stripe.com;" +
+                        "connect-src 'self' https://*.hcaptcha.com https://api.stripe.com;" +
                         "object-src 'none';" +
                         "base-uri 'self';" +
                         "frame-ancestors 'none';" +
