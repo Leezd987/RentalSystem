@@ -7,6 +7,9 @@ using RentalSys.Models.Entities;
 using QRCoder;
 using System.Drawing;
 using System.Drawing.Imaging;
+using CsvHelper;
+using System.Globalization;
+using System.Text;
 
 namespace RentalSys.Controllers
 {
@@ -108,10 +111,10 @@ namespace RentalSys.Controllers
             return View();
         }
 
-        // POST: Properties/Create
+        // POST: Properties/Create - FIXED
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(IFormCollection form, List<IFormFile> Photos)
+        public async Task<IActionResult> Create(IFormCollection form)
         {
             var property = new Property();
 
@@ -127,10 +130,6 @@ namespace RentalSys.Controllers
             property.TotalUnits = int.Parse(form["TotalUnits"]);
             property.AvailableUnits = int.Parse(form["AvailableUnits"]);
             property.IsFeatured = form["IsFeatured"].Contains("true");
-
-            // ========================================
-            // ADD THESE TWO LINES
-            // ========================================
             property.Latitude = form["Latitude"];
             property.Longitude = form["Longitude"];
 
@@ -191,10 +190,14 @@ namespace RentalSys.Controllers
             _context.Add(property);
             await _context.SaveChangesAsync();
 
-            if (Photos != null && Photos.Any())
+            // ========================================
+            // PHOTO UPLOAD - FIXED
+            // ========================================
+            var files = Request.Form.Files;
+            if (files != null && files.Any())
             {
                 int order = 0;
-                foreach (var photo in Photos)
+                foreach (var photo in files)
                 {
                     if (photo.Length > 0)
                     {
@@ -260,7 +263,7 @@ namespace RentalSys.Controllers
         // POST: Properties/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, IFormCollection form, List<IFormFile> Photos)
+        public async Task<IActionResult> Edit(int id, IFormCollection form)
         {
             var property = await _context.Properties
                 .Include(p => p.Photos)
@@ -280,10 +283,6 @@ namespace RentalSys.Controllers
             property.TotalUnits = int.Parse(form["TotalUnits"]);
             property.AvailableUnits = int.Parse(form["AvailableUnits"]);
             property.IsFeatured = form["IsFeatured"].Contains("true");
-
-            // ========================================
-            // ADD THESE TWO LINES
-            // ========================================
             property.Latitude = form["Latitude"];
             property.Longitude = form["Longitude"];
 
@@ -340,10 +339,14 @@ namespace RentalSys.Controllers
 
             property.UpdatedAt = DateTime.UtcNow;
 
-            if (Photos != null && Photos.Any())
+            // ========================================
+            // PHOTO UPLOAD - FIXED
+            // ========================================
+            var files = Request.Form.Files;
+            if (files != null && files.Any())
             {
                 int order = property.Photos?.Count ?? 0;
-                foreach (var photo in Photos)
+                foreach (var photo in files)
                 {
                     if (photo.Length > 0)
                     {
@@ -468,7 +471,7 @@ namespace RentalSys.Controllers
             return View("Details", property);
         }
 
-        // GET: Generate QR Code Image - Shows in List (FIXED)
+        // GET: Generate QR Code Image - Shows in List
         public async Task<IActionResult> GenerateQRCodeImage(int id)
         {
             var property = await _context.Properties
@@ -499,6 +502,127 @@ namespace RentalSys.Controllers
                     }
                 }
             }
+        }
+
+        [HttpGet]
+        public IActionResult ImportCSV()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ImportCSV(IFormFile csvFile)
+        {
+            if (csvFile == null || csvFile.Length == 0)
+            {
+                ModelState.AddModelError("", "Please select a CSV file.");
+                return View();
+            }
+
+            if (!csvFile.FileName.EndsWith(".csv"))
+            {
+                ModelState.AddModelError("", "Please select a CSV file.");
+                return View();
+            }
+
+            var importedCount = 0;
+            var errorCount = 0;
+            var errors = new List<string>();
+
+            try
+            {
+                using (var reader = new StreamReader(csvFile.OpenReadStream()))
+                using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
+                {
+                    csv.Read();
+                    csv.ReadHeader();
+
+                    while (csv.Read())
+                    {
+                        try
+                        {
+                            var title = csv.GetField("Title");
+                            var description = csv.GetField("Description");
+                            var price = csv.GetField<decimal>("Price");
+                            var address = csv.GetField("Address");
+                            var categoryName = csv.GetField("CategoryName");
+                            var status = csv.GetField("Status");
+                            var areaSize = csv.GetField<int?>("AreaSize");
+                            var bedrooms = csv.GetField<int?>("Bedrooms");
+                            var bathrooms = csv.GetField<int?>("Bathrooms");
+                            var totalUnits = csv.GetField<int>("TotalUnits");
+                            var availableUnits = csv.GetField<int>("AvailableUnits");
+                            var isFeatured = csv.GetField<bool>("IsFeatured");
+
+                            var category = await _context.Categories
+                                .FirstOrDefaultAsync(c => c.Name == categoryName);
+
+                            if (category == null)
+                            {
+                                errors.Add($"Category '{categoryName}' not found.");
+                                errorCount++;
+                                continue;
+                            }
+
+                            if (!Enum.TryParse<PropertyStatus>(status, true, out var propertyStatus))
+                            {
+                                errors.Add($"Invalid status '{status}' for property '{title}'");
+                                errorCount++;
+                                continue;
+                            }
+
+                            var property = new Property
+                            {
+                                Title = title,
+                                Description = description,
+                                Price = price,
+                                Address = address,
+                                CategoryId = category.Id,
+                                Status = propertyStatus,
+                                AreaSize = areaSize,
+                                Bedrooms = bedrooms,
+                                Bathrooms = bathrooms,
+                                TotalUnits = totalUnits,
+                                AvailableUnits = availableUnits,
+                                IsFeatured = isFeatured,
+                                CreatedAt = DateTime.UtcNow,
+                                UpdatedAt = DateTime.UtcNow
+                            };
+
+                            _context.Properties.Add(property);
+                            importedCount++;
+                        }
+                        catch (Exception ex)
+                        {
+                            errors.Add($"Error: {ex.Message}");
+                            errorCount++;
+                        }
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                ModelState.AddModelError("", $"Error processing file: {ex.Message}");
+                return View();
+            }
+
+            TempData["Success"] = $"Successfully imported {importedCount} properties. {errorCount} errors.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        public IActionResult DownloadTemplate()
+        {
+            var csv = new StringBuilder();
+            csv.AppendLine("Title,Description,Price,Address,CategoryName,Status,AreaSize,Bedrooms,Bathrooms,TotalUnits,AvailableUnits,IsFeatured");
+            csv.AppendLine("Sample Apartment,Fully furnished,1500,123 Jalan SS2,Residential,Available,850,3,2,5,3,true");
+            csv.AppendLine("Sample Landed House,Corner lot,2500,456 Jalan 17,Residential,Available,2000,4,3,1,1,false");
+            csv.AppendLine("Sample Shop Lot,High traffic area,3000,123 Jalan SS2,Commercial,Available,1200,0,1,2,1,false");
+
+            var bytes = Encoding.UTF8.GetBytes(csv.ToString());
+            return File(bytes, "text/csv", "PropertyTemplate.csv");
         }
 
         private bool PropertyExists(int id)

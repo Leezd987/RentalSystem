@@ -1,0 +1,61 @@
+﻿@{
+    ViewData["Title"] = "Import Properties from CSV";
+}
+
+<h1>Import Properties from CSV</h1>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="ImportCSV" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="All" class="text-danger"></div>
+
+            <div class="form-group mb-3">
+                <label class="control-label">Select CSV File</label>
+                <input type="file" name="csvFile" class="form-control" accept=".csv" required />
+                <small class="text-muted">CSV file must be in the correct format</small>
+            </div>
+
+            <div class="form-group mb-3">
+                <a href="@Url.Action("DownloadTemplate")" class="btn btn-info">Download CSV Template</a>
+            </div>
+
+            <div class="form-group">
+                <button type="submit" class="btn btn-success">Upload and Import</button>
+                <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <strong>CSV Format Instructions</strong>
+            </div>
+            <div class="card-body">
+                <p><strong>Required columns:</strong></p>
+                <ul>
+                    <li><strong>Title</strong> - Property title (required)</li>
+                    <li><strong>Description</strong> - Property description</li>
+                    <li><strong>Price</strong> - Rental price (number)</li>
+                    <li><strong>Address</strong> - Full address</li>
+                    <li><strong>CategoryName</strong> - Residential, Commercial</li>
+                    <li><strong>Status</strong> - Available, Rented, Maintenance</li>
+                    <li><strong>AreaSize</strong> - Area in sq ft</li>
+                    <li><strong>Bedrooms</strong> - Number of bedrooms</li>
+                    <li><strong>Bathrooms</strong> - Number of bathrooms</li>
+                    <li><strong>TotalUnits</strong> - Total units</li>
+                    <li><strong>AvailableUnits</strong> - Available units</li>
+                    <li><strong>IsFeatured</strong> - true/false</li>
+                </ul>
+                <p><small class="text-muted">Download the template for exact format.</small></p>
+            </div>
+        </div>
+    </div>
+</div>
