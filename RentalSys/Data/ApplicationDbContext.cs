@@ -27,7 +27,7 @@ namespace RentalSys.Data
         public DbSet<OrderStatusHistory> OrderStatusHistories { get; set; }
         public DbSet<ShippingAddress> ShippingAddresses { get; set; }
         public DbSet<Payment> Payments { get; set; }
-
+        public DbSet<BookedDate> BookedDates { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

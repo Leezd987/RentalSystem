@@ -1,0 +1,130 @@
+﻿@using RentalSys.Models.Entities
+@model RentalSys.Models.Entities.Property
+
+@{
+    ViewData["Title"] = "Availability Calendar";
+    var bookedDates = ViewBag.BookedDates as List<BookedDate> ?? new List<BookedDate>();
+}
+
+<h1>Availability Calendar</h1>
+<h3>@Model.Title</h3>
+<p>@Model.Address</p>
+
+<hr />
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <h4>Booked Dates</h4>
+        <div id="calendar"></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <strong>Add Booking</strong>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddBookedDate" method="post">
+                    <input type="hidden" name="propertyId" value="@Model.Id" />
+
+                    <div class="form-group mb-3">
+                        <label>Start Date</label>
+                        <input type="date" name="startDate" class="form-control" required />
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label>End Date</label>
+                        <input type="date" name="endDate" class="form-control" required />
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label>Guest Name</label>
+                        <input type="text" name="guestName" class="form-control" placeholder="Enter guest name" />
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">Book Date</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header bg-info text-white">
+                <strong>Current Bookings</strong>
+            </div>
+            <div class="card-body">
+                @if (bookedDates.Any())
+                {
+                    <ul class="list-group">
+                        @foreach (var item in bookedDates.OrderBy(b => b.StartDate))
+                        {
+                            <li class="list-group-item">
+                                <strong>@item.GuestName</strong>
+                                <br />
+                                @item.StartDate.ToString("dd MMM yyyy") - @item.EndDate.ToString("dd MMM yyyy")
+                                <br />
+                                <small class="text-muted">Status: @item.Status</small>
+                                <form asp-action="DeleteBookedDate" method="post" style="display:inline;">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn btn-sm btn-danger float-end">Remove</button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No bookings yet.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div>
+    <a asp-action="Index" class="btn btn-secondary mt-3">Back to Properties</a>
+</div>
+
+<!-- FullCalendar CSS & JS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.5/main.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.5/main.min.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,dayGridWeek'
+            },
+            events: @Html.Raw(Json.Serialize(bookedDates.Select(b => new
+            {
+                    title = b.GuestName ?? "Booked",
+                    start = b.StartDate.ToString("yyyy-MM-dd"),
+                    end = b.EndDate.AddDays(1).ToString("yyyy-MM-dd"),
+                    color = "#dc3545",
+                    url = "#"
+            }))),
+            eventClick: function(info) {
+                alert('Booked: ' + info.event.title);
+            }
+        });
+        calendar.render();
+    });
+</script>
+
+<style>
+    .fc-event {
+        cursor: pointer;
+    }
+</style>

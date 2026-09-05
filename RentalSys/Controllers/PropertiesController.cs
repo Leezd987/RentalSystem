@@ -10,6 +10,8 @@ using System.Drawing.Imaging;
 using CsvHelper;
 using System.Globalization;
 using System.Text;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
 
 namespace RentalSys.Controllers
 {
@@ -97,6 +99,72 @@ namespace RentalSys.Controllers
             return View(property);
         }
 
+        // GET: Properties/AvailabilityCalendar/5
+        public async Task<IActionResult> AvailabilityCalendar(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var property = await _context.Properties
+                .Include(p => p.Category)
+                .Include(p => p.Photos)
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (property == null) return NotFound();
+
+            var bookedDates = await _context.BookedDates
+                .Where(b => b.PropertyId == id)
+                .ToListAsync();
+
+            ViewBag.BookedDates = bookedDates;
+            ViewBag.PropertyId = id;
+
+            return View(property);
+        }
+
+        // POST: Properties/AddBookedDate
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddBookedDate(int propertyId, DateTime startDate, DateTime endDate, string guestName)
+        {
+            if (startDate > endDate)
+            {
+                TempData["Error"] = "Start date cannot be after end date.";
+                return RedirectToAction("AvailabilityCalendar", new { id = propertyId });
+            }
+
+            var bookedDate = new BookedDate
+            {
+                PropertyId = propertyId,
+                StartDate = startDate,
+                EndDate = endDate,
+                GuestName = guestName ?? "Guest",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.BookedDates.Add(bookedDate);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Date booked successfully!";
+            return RedirectToAction("AvailabilityCalendar", new { id = propertyId });
+        }
+
+        // POST: Properties/DeleteBookedDate
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteBookedDate(int id)
+        {
+            var bookedDate = await _context.BookedDates.FindAsync(id);
+            if (bookedDate == null) return NotFound();
+
+            var propertyId = bookedDate.PropertyId;
+            _context.BookedDates.Remove(bookedDate);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Booking removed.";
+            return RedirectToAction("AvailabilityCalendar", new { id = propertyId });
+        }
+
+
         // GET: Properties/Create
         public IActionResult Create()
         {
@@ -111,7 +179,7 @@ namespace RentalSys.Controllers
             return View();
         }
 
-        // POST: Properties/Create - FIXED
+        // POST: Properties/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(IFormCollection form)
@@ -132,6 +200,7 @@ namespace RentalSys.Controllers
             property.IsFeatured = form["IsFeatured"].Contains("true");
             property.Latitude = form["Latitude"];
             property.Longitude = form["Longitude"];
+            property.VideoUrl = form["VideoUrl"];
 
             bool hasError = false;
 
@@ -218,7 +287,7 @@ namespace RentalSys.Controllers
 
                         var propertyPhoto = new PropertyPhoto
                         {
-                            PropertyId = property.Id,
+                            PropertyId = property.Id,   // ← THIS MUST BE property.Id (the existing property)
                             ImageUrl = "/images/properties/" + fileName,
                             ThumbnailUrl = "/images/properties/" + fileName,
                             IsPrimary = order == 0,
@@ -285,6 +354,7 @@ namespace RentalSys.Controllers
             property.IsFeatured = form["IsFeatured"].Contains("true");
             property.Latitude = form["Latitude"];
             property.Longitude = form["Longitude"];
+            property.VideoUrl = form["VideoUrl"];
 
             bool hasError = false;
 
@@ -340,7 +410,7 @@ namespace RentalSys.Controllers
             property.UpdatedAt = DateTime.UtcNow;
 
             // ========================================
-            // PHOTO UPLOAD - FIXED
+            // PHOTO UPLOAD
             // ========================================
             var files = Request.Form.Files;
             if (files != null && files.Any())
@@ -435,6 +505,31 @@ namespace RentalSys.Controllers
             return RedirectToAction("Edit", new { id = photo.PropertyId });
         }
 
+        // POST: Rotate Photo
+        [HttpPost]
+        public async Task<IActionResult> RotatePhoto(int id, int degrees)
+        {
+            var photo = await _context.PropertyPhotos.FindAsync(id);
+            if (photo == null) return NotFound();
+
+            var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", photo.ImageUrl.TrimStart('/'));
+            if (!System.IO.File.Exists(filePath)) return NotFound();
+
+            try
+            {
+                using (var image = await SixLabors.ImageSharp.Image.LoadAsync(filePath))
+                {
+                    image.Mutate(x => x.Rotate(degrees));
+                    await image.SaveAsync(filePath);
+                }
+                return Ok();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
         // GET: Generate QR Code - Shows in Details
         public async Task<IActionResult> GenerateQRCode(int id)
         {
@@ -469,6 +564,7 @@ namespace RentalSys.Controllers
             }
 
             return View("Details", property);
+
         }
 
         // GET: Generate QR Code Image - Shows in List

@@ -129,6 +129,20 @@
     }
 </dd>
 
+<dt class="col-sm-3">Video Tour</dt>
+<dd class="col-sm-9">
+    @if (!string.IsNullOrEmpty(Model.VideoUrl))
+    {
+        <a href="@Model.VideoUrl" target="_blank" class="btn btn-primary">▶ Watch Video Tour</a>
+        <br />
+        <small class="text-muted">@Model.VideoUrl</small>
+    }
+    else
+    {
+        <span class="text-muted">No video tour available</span>
+    }
+</dd>
+
 <div>
     <a asp-action="Edit" asp-route-id="@Model?.Id" class="btn btn-warning">Edit</a>
     <a asp-action="Index" class="btn btn-secondary">Back to List</a>

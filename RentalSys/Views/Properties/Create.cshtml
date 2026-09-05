@@ -112,7 +112,152 @@
 
             <div class="form-group mb-3">
                 <label class="control-label">Property Photos</label>
-                <input type="file" name="Photos" class="form-control" accept="image/*" multiple />
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-zone-content">
+                        <i class="fas fa-cloud-upload-alt" style="font-size:48px; color:#6c757d;"></i>
+                        <p><strong>Drag & Drop Photos Here</strong></p>
+                        <p class="text-muted">or click to select files</p>
+                        <input type="file" name="Photos" id="fileInput" class="form-control" accept="image/*" multiple style="display:none;" />
+                    </div>
+                </div>
+
+                <div id="photoPreview" class="row mt-3"></div>
+
+                <style>
+                    .drop-zone {
+                        border: 2px dashed #6c757d;
+                        border-radius: 10px;
+                        padding: 40px;
+                        text-align: center;
+                        cursor: pointer;
+                        transition: all 0.3s ease;
+                        background-color: #f8f9fa;
+                        min-height: 180px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                        .drop-zone:hover, .drop-zone.dragover {
+                            border-color: #0d6efd;
+                            background-color: #e7f1ff;
+                        }
+
+                    .drop-zone-content {
+                        pointer-events: none;
+                    }
+
+                    .preview-img {
+                        width: 100px;
+                        height: 100px;
+                        object-fit: cover;
+                        border-radius: 5px;
+                        margin: 5px;
+                        border: 1px solid #ddd;
+                    }
+
+                    .preview-container {
+                        position: relative;
+                        display: inline-block;
+                    }
+
+                    .remove-btn {
+                        position: absolute;
+                        top: -8px;
+                        right: -8px;
+                        background: red;
+                        color: white;
+                        border: none;
+                        border-radius: 50%;
+                        width: 22px;
+                        height: 22px;
+                        font-size: 12px;
+                        cursor: pointer;
+                        line-height: 22px;
+                        text-align: center;
+                    }
+                </style>
+
+                <script>
+                    document.addEventListener('DOMContentLoaded', function() {
+                        const dropZone = document.getElementById('dropZone');
+                        const fileInput = document.getElementById('fileInput');
+                        const photoPreview = document.getElementById('photoPreview');
+                        const files = [];
+
+                        // Click to select files
+                        dropZone.addEventListener('click', function() {
+                            fileInput.click();
+                        });
+
+                        // Drag and drop events
+                        dropZone.addEventListener('dragover', function(e) {
+                            e.preventDefault();
+                            dropZone.classList.add('dragover');
+                        });
+
+                        dropZone.addEventListener('dragleave', function(e) {
+                            e.preventDefault();
+                            dropZone.classList.remove('dragover');
+                        });
+
+                        dropZone.addEventListener('drop', function(e) {
+                            e.preventDefault();
+                            dropZone.classList.remove('dragover');
+                            const droppedFiles = e.dataTransfer.files;
+                            addFiles(droppedFiles);
+                        });
+
+                        // File input change
+                        fileInput.addEventListener('change', function(e) {
+                            addFiles(e.target.files);
+                            fileInput.value = '';
+                        });
+
+                        function addFiles(newFiles) {
+                            for (let i = 0; i < newFiles.length; i++) {
+                                files.push(newFiles[i]);
+                            }
+                            renderPreview();
+                            updateFileInput();
+                        }
+
+                        function removeFile(index) {
+                            files.splice(index, 1);
+                            renderPreview();
+                            updateFileInput();
+                        }
+
+                        function renderPreview() {
+                            photoPreview.innerHTML = '';
+                            files.forEach(function(file, index) {
+                                const reader = new FileReader();
+                                reader.onload = function(e) {
+                                    const container = document.createElement('div');
+                                    container.className = 'col-md-3 preview-container';
+                                    container.innerHTML = `
+                                        <img src="${e.target.result}" class="preview-img" />
+                                        <button type="button" class="remove-btn" onclick="window.removeFile(${index})">×</button>
+                                    `;
+                                    photoPreview.appendChild(container);
+                                };
+                                reader.readAsDataURL(file);
+                            });
+                        }
+
+                        // Make removeFile global
+                        window.removeFile = removeFile;
+
+                        function updateFileInput() {
+                            // Create a new FileList-like object
+                            const dataTransfer = new DataTransfer();
+                            files.forEach(function(file) {
+                                dataTransfer.items.add(file);
+                            });
+                            fileInput.files = dataTransfer.files;
+                        }
+                    });
+                </script>
                 <small class="text-muted">Upload multiple photos (PNG, JPG, JPEG). Max 5MB each.</small>
             </div>
 
@@ -135,6 +280,12 @@
                     </div>
                 </div>
                 <small class="text-muted">Click on the map or search for a location</small>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="control-label">Video Tour URL</label>
+                <input asp-for="VideoUrl" class="form-control" placeholder="Enter YouTube or video URL" />
+                <small class="text-muted">Paste a YouTube link or video URL (e.g., https://www.youtube.com/watch?v=xxxxx)</small>
             </div>
 
             <div class="form-group">
