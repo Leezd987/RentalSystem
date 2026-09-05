@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RentalSys.Models.Entities
@@ -33,13 +34,15 @@ namespace RentalSys.Models.Entities
         public string TenantId { get; set; } = string.Empty;
 
         [ForeignKey("TenantId")]
-        public RentalSys.Models.ApplicationUser Tenant { get; set; } = new RentalSys.Models.ApplicationUser();
+        [ValidateNever]
+        public RentalSys.Models.ApplicationUser Tenant { get; set; } = null!;
 
         [Required]
         public int PropertyId { get; set; }
 
         [ForeignKey("PropertyId")]
-        public Property Property { get; set; } = new Property();
+        [ValidateNever]
+        public Property Property { get; set; } = null!;
 
         public int? ShippingAddressId { get; set; }
 
