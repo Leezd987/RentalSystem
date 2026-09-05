@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace RentalSys.Models.Entities
 {
@@ -11,7 +12,8 @@ namespace RentalSys.Models.Entities
         public string UserId { get; set; } = string.Empty;
 
         [ForeignKey("UserId")]
-        public RentalSys.Models.ApplicationUser User { get; set; } = new RentalSys.Models.ApplicationUser();
+        [ValidateNever]
+        public RentalSys.Models.ApplicationUser User { get; set; } = null!;
 
         [Required(ErrorMessage = "Full name is required")]
         [StringLength(100)]

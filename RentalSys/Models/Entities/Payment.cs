@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace RentalSys.Models.Entities
 {
@@ -20,7 +21,8 @@ namespace RentalSys.Models.Entities
         public int OrderId { get; set; }
 
         [ForeignKey("OrderId")]
-        public Order Order { get; set; } = new Order();
+        [ValidateNever]
+        public Order Order { get; set; } = null!;
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal Amount { get; set; }
