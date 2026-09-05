@@ -30,7 +30,7 @@
             <dt class="col-sm-4">Subtotal</dt>
             <dd class="col-sm-8">@Model.SubTotal.ToString("C")</dd>
 
-            <dt class="col-sm-4">Tax (@((Model.TaxRate * 100).ToString("0.##"))%)</dt>
+            <dt class="col-sm-4">Tax (@Model.TaxRate%)</dt>
             <dd class="col-sm-8">@Model.TaxAmount.ToString("C")</dd>
 
             <dt class="col-sm-4">Total Amount</dt>
@@ -90,6 +90,7 @@
         else if (Model.PaymentStatus == RentalSys.Models.Entities.OrderPaymentStatus.Paid)
         {
             <div class="alert alert-success">This booking has been paid.</div>
+            <a asp-action="DownloadReceipt" asp-route-id="@Model.Id" class="btn btn-outline-success">Download Receipt (PDF)</a>
         }
     </div>
 </div>
