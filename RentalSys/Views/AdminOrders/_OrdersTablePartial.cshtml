@@ -1,0 +1,58 @@
+﻿@model IEnumerable<RentalSys.Models.Entities.Order>
+@{
+    var totalPages = (int)ViewBag.TotalPages;
+    var page = (int)ViewBag.Page;
+}
+
+@if (!Model.Any())
+{
+    <p>No bookings found.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Order #</th>
+                <th>Tenant</th>
+                <th>Property</th>
+                <th>Period</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.OrderNumber</td>
+                    <td>@item.Tenant?.FirstName @item.Tenant?.LastName</td>
+                    <td>@item.Property?.Title</td>
+                    <td>@item.StartDate.ToShortDateString() - @item.EndDate.ToShortDateString()</td>
+                    <td>@item.TotalAmount.ToString("C")</td>
+                    <td><span class="badge bg-info text-dark">@item.Status</span></td>
+                    <td>@item.PaymentStatus</td>
+                    <td>
+                        <a href="/Admin/Orders/Details/@item.Id" class="btn btn-sm btn-info">Details</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (totalPages > 1)
+    {
+        <nav>
+            <ul class="pagination">
+                @for (int p = 1; p <= totalPages; p++)
+                {
+                    <li class="page-item @(p == page ? "active" : "")">
+                        <a class="page-link ajax-page-link" href="#" data-page="@p">@p</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

@@ -26,9 +26,11 @@ namespace RentalSys.Controllers
         }
 
         [HttpGet("")]
-        public async Task<IActionResult> Index(OrderStatus? status)
+        public async Task<IActionResult> Index(OrderStatus? status, string? search, string sortBy = "date_desc", int page = 1)
         {
             if (!_currentUser.IsAdmin()) return Forbid();
+
+            const int pageSize = 10;
 
             var query = _context.Orders
                 .Include(o => o.Tenant)
@@ -40,13 +42,48 @@ namespace RentalSys.Controllers
                 query = query.Where(o => o.Status == status.Value);
             }
 
-            var orders = await query.OrderByDescending(o => o.CreatedAt).ToListAsync();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim();
+                query = query.Where(o =>
+                    o.OrderNumber.Contains(term) ||
+                    (o.Tenant.FirstName != null && o.Tenant.FirstName.Contains(term)) ||
+                    (o.Tenant.LastName != null && o.Tenant.LastName.Contains(term)) ||
+                    (o.Property.Title != null && o.Property.Title.Contains(term)));
+            }
+
+            query = sortBy switch
+            {
+                "date_asc" => query.OrderBy(o => o.CreatedAt),
+                "amount_asc" => query.OrderBy(o => o.TotalAmount),
+                "amount_desc" => query.OrderByDescending(o => o.TotalAmount),
+                "status" => query.OrderBy(o => o.Status),
+                _ => query.OrderByDescending(o => o.CreatedAt),
+            };
+
+            var totalCount = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            var orders = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
 
             ViewBag.SelectedStatus = status;
+            ViewBag.Search = search;
+            ViewBag.SortBy = sortBy;
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
             ViewBag.StatusCounts = await _context.Orders
                 .GroupBy(o => o.Status)
                 .Select(g => new { Status = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(g => g.Status, g => g.Count);
+
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            {
+                return PartialView("_OrdersTablePartial", orders);
+            }
 
             return View(orders);
         }

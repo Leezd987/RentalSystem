@@ -5,6 +5,8 @@
     ViewData["Title"] = "Booking Management";
     OrderStatus? selected = ViewBag.SelectedStatus;
     var counts = (Dictionary<OrderStatus, int>)ViewBag.StatusCounts;
+    var currentSearch = ViewBag.Search as string ?? "";
+    var currentSort = ViewBag.SortBy as string ?? "date_desc";
 }
 
 <h1>Booking Management</h1>
@@ -21,61 +23,101 @@
 <p>
     <a asp-action="Charts" class="btn btn-outline-primary">View Sales Charts</a>
     <form asp-action="ClearAllBookings" method="post" class="d-inline"
-        onsubmit="return confirm('This will permanently delete ALL bookings, payments, and status history. This cannot be undone. Are you sure?');">
+          onsubmit="return confirm('This will permanently delete ALL bookings, payments, and status history. This cannot be undone. Are you sure?');">
         @Html.AntiForgeryToken()
         <button type="submit" class="btn btn-outline-danger">Clear All Test Bookings</button>
     </form>
 </p>
 
-<ul class="nav nav-pills mb-3">
+<ul class="nav nav-pills mb-3" id="status-tabs">
     <li class="nav-item">
-        <a class="nav-link @(selected == null ? "active" : "")" asp-action="Index">All (@counts.Values.Sum())</a>
+        <a class="nav-link ajax-status-link @(selected == null ? "active" : "")" href="#" data-status="">All (@counts.Values.Sum())</a>
     </li>
     @foreach (OrderStatus s in Enum.GetValues(typeof(OrderStatus)))
     {
         <li class="nav-item">
-            <a class="nav-link @(selected == s ? "active" : "")" asp-action="Index" asp-route-status="@s">
+            <a class="nav-link ajax-status-link @(selected == s ? "active" : "")" href="#" data-status="@s">
                 @s (@(counts.ContainsKey(s) ? counts[s] : 0))
             </a>
         </li>
     }
 </ul>
 
-@if (!Model.Any())
-{
-    <p>No bookings found.</p>
-}
-else
-{
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Order #</th>
-                <th>Tenant</th>
-                <th>Property</th>
-                <th>Period</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Payment</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                <tr>
-                    <td>@item.OrderNumber</td>
-                    <td>@item.Tenant?.FirstName @item.Tenant?.LastName</td>
-                    <td>@item.Property?.Title</td>
-                    <td>@item.StartDate.ToShortDateString() - @item.EndDate.ToShortDateString()</td>
-                    <td>@item.TotalAmount.ToString("C")</td>
-                    <td><span class="badge bg-info text-dark">@item.Status</span></td>
-                    <td>@item.PaymentStatus</td>
-                    <td>
-                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
-                    </td>
-                </tr>
+<div class="row mb-3">
+    <div class="col-md-6">
+        <input type="text" id="search-box" class="form-control" placeholder="Search order #, tenant, or property..." value="@currentSearch" />
+    </div>
+    <div class="col-md-4">
+        <select id="sort-select" class="form-select">
+            <option value="date_desc" selected="@(currentSort == "date_desc")">Newest first</option>
+            <option value="date_asc" selected="@(currentSort == "date_asc")">Oldest first</option>
+            <option value="amount_desc" selected="@(currentSort == "amount_desc")">Amount: High to Low</option>
+            <option value="amount_asc" selected="@(currentSort == "amount_asc")">Amount: Low to High</option>
+            <option value="status" selected="@(currentSort == "status")">Status</option>
+        </select>
+    </div>
+</div>
+
+<div id="orders-table-container">
+    @await Html.PartialAsync("_OrdersTablePartial", Model)
+</div>
+
+@section Scripts {
+    <script>
+        (function() {
+            const container = document.getElementById('orders-table-container');
+            const searchBox = document.getElementById('search-box');
+            const sortSelect = document.getElementById('sort-select');
+            let currentStatus = '@selected';
+            let searchTimer;
+
+            function load(page) {
+                page = page || 1;
+                const params = new URLSearchParams();
+                if (currentStatus) params.set('status', currentStatus);
+                if (searchBox.value) params.set('search', searchBox.value);
+                params.set('sortBy', sortSelect.value);
+                params.set('page', page);
+
+                fetch('/Admin/Orders?' + params.toString(), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                    .then(res => res.text())
+                    .then(html => {
+                        container.innerHTML = html;
+                        bindPageLinks();
+                    });
             }
-        </tbody>
-    </table>
+
+            function bindPageLinks() {
+                container.querySelectorAll('.ajax-page-link').forEach(link => {
+                    link.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        load(parseInt(this.dataset.page, 10));
+                    });
+                });
+            }
+
+            document.querySelectorAll('.ajax-status-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.querySelectorAll('.ajax-status-link').forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                    currentStatus = this.dataset.status;
+                    load(1);
+                });
+            });
+
+            searchBox.addEventListener('input', function() {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => load(1), 400);
+            });
+
+            sortSelect.addEventListener('change', function() {
+                load(1);
+            });
+
+            bindPageLinks();
+        })();
+    </script>
 }
