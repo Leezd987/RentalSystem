@@ -12,9 +12,11 @@ using System.Globalization;
 using System.Text;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
+using Microsoft.AspNetCore.Authorization;
 
 namespace RentalSys.Controllers
 {
+    [Authorize(Roles = "Admin,Owner")]
     public class PropertiesController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -256,11 +258,14 @@ namespace RentalSys.Controllers
             property.CreatedAt = DateTime.UtcNow;
             property.UpdatedAt = DateTime.UtcNow;
 
+            // ========================================
+            // STEP 1: SAVE PROPERTY FIRST
+            // ========================================
             _context.Add(property);
             await _context.SaveChangesAsync();
 
             // ========================================
-            // PHOTO UPLOAD - FIXED
+            // STEP 2: SAVE PHOTOS (MUST USE property.Id)
             // ========================================
             var files = Request.Form.Files;
             if (files != null && files.Any())
@@ -287,7 +292,7 @@ namespace RentalSys.Controllers
 
                         var propertyPhoto = new PropertyPhoto
                         {
-                            PropertyId = property.Id,   // ← THIS MUST BE property.Id (the existing property)
+                            PropertyId = property.Id,  // ← THIS IS THE FIX
                             ImageUrl = "/images/properties/" + fileName,
                             ThumbnailUrl = "/images/properties/" + fileName,
                             IsPrimary = order == 0,
