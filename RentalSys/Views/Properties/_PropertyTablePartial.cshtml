@@ -1,0 +1,206 @@
+﻿@model IEnumerable<RentalSys.Models.Entities.Property>
+@using RentalSys.Models.Entities
+
+@{
+    var currentPage = ViewBag.CurrentPage ?? 1;
+    var totalPages = ViewBag.TotalPages ?? 1;
+    var sort = ViewBag.Sort ?? "Title";
+}
+
+<table class="table table-striped table-hover">
+    <thead>
+        <tr>
+            <th>Photo</th>
+            <th><a href="#" class="sort-link" data-sort="Title">Title</a></th>
+            <th><a href="#" class="sort-link" data-sort="Price">Price</a></th>
+            <th>Address</th>
+            <th>Category</th>
+            <th><a href="#" class="sort-link" data-sort="Status">Status</a></th>
+            <th>Units</th>
+            <th>QR</th>
+            <th>Location</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null && Model.Any())
+        {
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>
+                        @if (item.Photos != null && item.Photos.Any())
+                        {
+                            var primary = item.Photos.FirstOrDefault(p => p.IsPrimary) ?? item.Photos.First();
+                            <img src="@primary.ImageUrl" style="width:50px; height:50px; object-fit:cover; border-radius:5px;" />
+                        }
+                        else
+                        {
+                            <span class="text-muted">No photo</span>
+                        }
+                    </td>
+                    <td>@item.Title</td>
+                    <td>@item.Price.ToString("F2")</td>
+                    <td>@item.Address</td>
+                    <td>@item.Category?.Name</td>
+                    <td>
+                        @if (item.Status == PropertyStatus.Available)
+                        {
+                            <span class="badge bg-success">Available</span>
+                        }
+                        else if (item.Status == PropertyStatus.Rented)
+                        {
+                            <span class="badge bg-danger">Rented</span>
+                        }
+                        else if (item.Status == PropertyStatus.Maintenance)
+                        {
+                            <span class="badge bg-warning">Maintenance</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Reserved</span>
+                        }
+                    </td>
+                    <td>@item.AvailableUnits / @item.TotalUnits</td>
+                    <td>
+                        <img src="@Url.Action("GenerateQRCodeImage", "Properties", new { id = item.Id })"
+                             style="width:50px; height:50px; cursor:pointer; border:1px solid #ddd; border-radius:5px;"
+                             onclick="showQRCode(this.src)" />
+                    </td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(item.Latitude) && !string.IsNullOrEmpty(item.Longitude))
+                        {
+                            <span class="badge bg-info">📍 Map</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Edit</a>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info">Details</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="10" class="text-center text-muted">No properties found</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Paging -->
+@if (totalPages > 1)
+{
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <span>Page @currentPage of @totalPages</span>
+        </div>
+        <div class="col-md-6 text-end">
+            <ul class="pagination justify-content-end">
+                <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                    <a href="#" class="page-link" data-page="@(currentPage - 1)">Previous</a>
+                </li>
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+                        <a href="#" class="page-link" data-page="@i">@i</a>
+                    </li>
+                }
+                <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                    <a href="#" class="page-link" data-page="@(currentPage + 1)">Next</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+}
+
+<script>
+    $(document).ready(function() {
+        function loadProperties(term, sort, page) {
+            $('#loadingSpinner').show();
+            $.ajax({
+                url: '/Properties/Search',
+                type: 'GET',
+                data: { term: term, sort: sort, page: page, pageSize: 5 },
+                success: function(result) {
+                    $('#propertyTableContainer').html(result);
+                    $('#loadingSpinner').hide();
+                },
+                error: function(xhr, status, error) {
+                    $('#loadingSpinner').hide();
+                    alert('Error: ' + error);
+                }
+            });
+        }
+
+        // Sorting
+        $('.sort-link').click(function(e) {
+            e.preventDefault();
+            var sort = $(this).data('sort');
+            var searchTerm = $('#searchInput').val() || '';
+            loadProperties(searchTerm, sort, 1);
+        });
+
+        // Paging
+        $('.page-link').click(function(e) {
+            e.preventDefault();
+            var page = $(this).data('page');
+            if (page) {
+                var searchTerm = $('#searchInput').val() || '';
+                var sort = '@sort';
+                loadProperties(searchTerm, sort, page);
+            }
+        });
+
+        // Search
+        $('#searchInput').off('keyup').on('keyup', function() {
+            var term = $(this).val();
+            loadProperties(term, 'Title', 1);
+        });
+    });
+
+    // QR Code Zoom Function
+    function showQRCode(src) {
+        var modal = document.getElementById('qrModal');
+        if (!modal) {
+            var modalHtml = '<div id="qrModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; text-align:center; padding-top:80px;">' +
+                '<span onclick="closeQRModal()" style="position:absolute; top:20px; right:40px; color:white; font-size:50px; cursor:pointer; font-weight:bold;">&times;</span>' +
+                '<img id="qrModalImage" style="max-width:350px; max-height:350px; border:5px solid white; border-radius:10px;" />' +
+                '<br />' +
+                '<button onclick="closeQRModal()" class="btn btn-light mt-3" style="padding:10px 30px;">Close</button>' +
+                '<a id="qrDownloadLink" href="#" download="QRCode.png" class="btn btn-success mt-3" style="padding:10px 30px;">Download QR Code</a>' +
+                '</div>';
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+
+        document.getElementById('qrModalImage').src = src;
+        document.getElementById('qrModal').style.display = 'block';
+        document.getElementById('qrDownloadLink').href = src;
+    }
+
+    function closeQRModal() {
+        var modal = document.getElementById('qrModal');
+        if (modal) {
+            modal.style.display = 'none';
+        }
+    }
+
+    document.addEventListener('click', function(e) {
+        var modal = document.getElementById('qrModal');
+        if (modal && e.target === modal) {
+            closeQRModal();
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeQRModal();
+        }
+    });
+</script>

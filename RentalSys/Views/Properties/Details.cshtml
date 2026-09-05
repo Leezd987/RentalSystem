@@ -68,25 +68,64 @@
 
         <dt class="col-sm-3">Updated At</dt>
         <dd class="col-sm-9">@Model.UpdatedAt.ToString("dd MMM yyyy HH:mm")</dd>
+
+        <!-- Photos -->
+        <dt class="col-sm-3">Photos</dt>
+        <dd class="col-sm-9">
+            @if (Model.Photos != null && Model.Photos.Any())
+            {
+                <div class="row">
+                    @foreach (var photo in Model.Photos)
+                    {
+                        <div class="col-md-3">
+                            <img src="@photo.ImageUrl" style="width:100%; height:150px; object-fit:cover; border-radius:5px; margin-bottom:10px;" />
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <span class="text-muted">No photos</span>
+            }
+        </dd>
+
+        <!-- QR Code -->
+        <dt class="col-sm-3">QR Code</dt>
+        <dd class="col-sm-9">
+            @if (ViewBag.QRCode != null)
+            {
+                <img src="@ViewBag.QRCode" alt="QR Code" style="width:200px; height:200px;" />
+                <br />
+                <a href="@ViewBag.QRCode" download="Property_@Model.Id" class="btn btn-sm btn-primary mt-2">Download QR Code</a>
+            }
+            else
+            {
+                <span class="text-muted">No QR Code generated yet</span>
+                <br />
+                <a asp-action="GenerateQRCode" asp-route-id="@Model.Id" class="btn btn-sm btn-success mt-2">Generate QR Code</a>
+            }
+        </dd>
     </dl>
 </div>
 
-<dt class="col-sm-3">Photos</dt>
+<dt class="col-sm-3">Location</dt>
 <dd class="col-sm-9">
-    @if (Model.Photos != null && Model.Photos.Any())
+    @if (!string.IsNullOrEmpty(Model.Latitude) && !string.IsNullOrEmpty(Model.Longitude))
     {
-        <div class="row">
-            @foreach (var photo in Model.Photos)
-            {
-                <div class="col-md-3">
-                    <img src="@photo.ImageUrl" style="width:100%; height:150px; object-fit:cover; border-radius:5px; margin-bottom:10px;" />
-                </div>
-            }
-        </div>
+        <div id="detailsMap" style="width:100%; height:300px; border:1px solid #ddd; border-radius:5px;"></div>
+        <script>
+            var lat = parseFloat('@Model.Latitude');
+            var lng = parseFloat('@Model.Longitude');
+            var map = L.map('detailsMap').setView([lat, lng], 14);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+            L.marker([lat, lng]).addTo(map);
+        </script>
     }
     else
     {
-        <span class="text-muted">No photos</span>
+        <span class="text-muted">No location set</span>
     }
 </dd>
 

@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using RentalSys.Data;
 using RentalSys.Models.Entities;
+using QRCoder;
+using System.Drawing;
+using System.Drawing.Imaging;
 
 namespace RentalSys.Controllers
 {
@@ -26,6 +29,54 @@ namespace RentalSys.Controllers
                 .Include(p => p.Photos)
                 .ToListAsync();
             return View(properties);
+        }
+
+        // GET: Properties/Search
+        public async Task<IActionResult> Search(string term, string sort = "Title", int page = 1, int pageSize = 5)
+        {
+            try
+            {
+                var properties = await _context.Properties
+                    .Include(p => p.Category)
+                    .Include(p => p.Photos)
+                    .ToListAsync();
+
+                if (!string.IsNullOrEmpty(term))
+                {
+                    properties = properties
+                        .Where(p => p.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                                    (p.Description != null && p.Description.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+                                    p.Address.Contains(term, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                }
+
+                properties = sort switch
+                {
+                    "Title" => properties.OrderBy(p => p.Title).ToList(),
+                    "TitleDesc" => properties.OrderByDescending(p => p.Title).ToList(),
+                    "Price" => properties.OrderBy(p => p.Price).ToList(),
+                    "PriceDesc" => properties.OrderByDescending(p => p.Price).ToList(),
+                    "Status" => properties.OrderBy(p => p.Status).ToList(),
+                    "StatusDesc" => properties.OrderByDescending(p => p.Status).ToList(),
+                    _ => properties.OrderBy(p => p.Title).ToList()
+                };
+
+                var totalCount = properties.Count;
+                var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+                var pagedProperties = properties.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+
+                ViewBag.CurrentPage = page;
+                ViewBag.TotalPages = totalPages;
+                ViewBag.Sort = sort;
+                ViewBag.SearchTerm = term;
+
+                return PartialView("_PropertyTablePartial", pagedProperties);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("ERROR in Search: " + ex.Message);
+                return PartialView("_PropertyTablePartial", new List<Property>());
+            }
         }
 
         // GET: Properties/Details/5
@@ -76,6 +127,12 @@ namespace RentalSys.Controllers
             property.TotalUnits = int.Parse(form["TotalUnits"]);
             property.AvailableUnits = int.Parse(form["AvailableUnits"]);
             property.IsFeatured = form["IsFeatured"].Contains("true");
+
+            // ========================================
+            // ADD THESE TWO LINES
+            // ========================================
+            property.Latitude = form["Latitude"];
+            property.Longitude = form["Longitude"];
 
             bool hasError = false;
 
@@ -133,10 +190,6 @@ namespace RentalSys.Controllers
 
             _context.Add(property);
             await _context.SaveChangesAsync();
-
-            // ========================================
-            // PHOTO UPLOAD
-            // ========================================
 
             if (Photos != null && Photos.Any())
             {
@@ -228,6 +281,12 @@ namespace RentalSys.Controllers
             property.AvailableUnits = int.Parse(form["AvailableUnits"]);
             property.IsFeatured = form["IsFeatured"].Contains("true");
 
+            // ========================================
+            // ADD THESE TWO LINES
+            // ========================================
+            property.Latitude = form["Latitude"];
+            property.Longitude = form["Longitude"];
+
             bool hasError = false;
 
             if (property.AreaSize.HasValue && (property.AreaSize < 100 || property.AreaSize > 50000))
@@ -280,10 +339,6 @@ namespace RentalSys.Controllers
             }
 
             property.UpdatedAt = DateTime.UtcNow;
-
-            // ========================================
-            // PHOTO UPLOAD
-            // ========================================
 
             if (Photos != null && Photos.Any())
             {
@@ -375,6 +430,75 @@ namespace RentalSys.Controllers
             _context.PropertyPhotos.Remove(photo);
             await _context.SaveChangesAsync();
             return RedirectToAction("Edit", new { id = photo.PropertyId });
+        }
+
+        // GET: Generate QR Code - Shows in Details
+        public async Task<IActionResult> GenerateQRCode(int id)
+        {
+            var property = await _context.Properties
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (property == null) return NotFound();
+
+            var qrContent = $"Property: {property.Title}\n";
+            qrContent += $"Address: {property.Address}\n";
+            qrContent += $"Price: RM {property.Price}\n";
+            qrContent += $"Category: {property.Category?.Name}\n";
+            qrContent += $"Status: {property.Status}\n";
+            qrContent += $"View at: https://localhost:5001/Properties/Details/{property.Id}";
+
+            using (var qrGenerator = new QRCodeGenerator())
+            {
+                var qrCodeData = qrGenerator.CreateQrCode(qrContent, QRCodeGenerator.ECCLevel.Q);
+                using (var qrCode = new QRCode(qrCodeData))
+                {
+                    using (var qrBitmap = qrCode.GetGraphic(20))
+                    {
+                        using (var ms = new MemoryStream())
+                        {
+                            qrBitmap.Save(ms, ImageFormat.Png);
+                            var base64 = Convert.ToBase64String(ms.ToArray());
+                            ViewBag.QRCode = $"data:image/png;base64,{base64}";
+                        }
+                    }
+                }
+            }
+
+            return View("Details", property);
+        }
+
+        // GET: Generate QR Code Image - Shows in List (FIXED)
+        public async Task<IActionResult> GenerateQRCodeImage(int id)
+        {
+            var property = await _context.Properties
+                .Include(p => p.Category)
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (property == null) return NotFound();
+
+            var qrContent = $"Property: {property.Title}\n";
+            qrContent += $"Address: {property.Address}\n";
+            qrContent += $"Price: RM {property.Price}\n";
+            qrContent += $"Category: {property.Category?.Name}\n";
+            qrContent += $"Status: {property.Status}\n";
+
+            using (var qrGenerator = new QRCodeGenerator())
+            {
+                var qrCodeData = qrGenerator.CreateQrCode(qrContent, QRCodeGenerator.ECCLevel.Q);
+                using (var qrCode = new QRCode(qrCodeData))
+                {
+                    using (var qrBitmap = qrCode.GetGraphic(10))
+                    {
+                        using (var ms = new MemoryStream())
+                        {
+                            qrBitmap.Save(ms, ImageFormat.Png);
+                            var imageBytes = ms.ToArray();
+                            return File(imageBytes, "image/png");
+                        }
+                    }
+                }
+            }
         }
 
         private bool PropertyExists(int id)
