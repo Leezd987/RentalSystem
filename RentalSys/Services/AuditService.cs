@@ -28,7 +28,15 @@ namespace RentalSys.Services
             };
 
             _context.AuditLogs.Add(log);
-            await _context.SaveChangesAsync();
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                _context.Entry(log).State = Microsoft.EntityFrameworkCore.EntityState.Detached;
+            }
         }
 
         public async Task<(List<AuditLog> logs, int totalCount)> SearchAsync(
