@@ -161,6 +161,13 @@ body > .container {
   object-fit: cover;
 }
 
+.wish-thumb {
+  width: 130px;
+  height: 90px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 .card {
   border-radius: 0.75rem;
 }
