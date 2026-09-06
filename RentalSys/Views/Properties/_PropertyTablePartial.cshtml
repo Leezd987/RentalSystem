@@ -15,6 +15,7 @@
             <th><a href="#" class="sort-link" data-sort="Price">Price</a></th>
             <th>Address</th>
             <th>Category</th>
+            <th>Owner</th>
             <th><a href="#" class="sort-link" data-sort="Status">Status</a></th>
             <th>Units</th>
             <th>QR</th>
@@ -43,6 +44,16 @@
                     <td>@item.Price.ToString("F2")</td>
                     <td>@item.Address</td>
                     <td>@item.Category?.Name</td>
+                    <td>
+                        @if (item.Owner != null)
+                        {
+                            <span title="@item.Owner.Email">@item.Owner.UserName</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Unassigned</span>
+                        }
+                    </td>
                     <td>
                         @if (item.Status == PropertyStatus.Available)
                         {
@@ -89,7 +100,7 @@
         else
         {
             <tr>
-                <td colspan="10" class="text-center text-muted">No properties found</td>
+                <td colspan="11" class="text-center text-muted">No properties found</td>
             </tr>
         }
     </tbody>

@@ -610,9 +610,6 @@ namespace RentalSys.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("ApplicationUserId")
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<int?>("AreaSize")
                         .HasColumnType("int");
 
@@ -645,7 +642,7 @@ namespace RentalSys.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("OwnerId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
@@ -671,9 +668,9 @@ namespace RentalSys.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationUserId");
-
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("Properties");
                 });
@@ -1041,17 +1038,20 @@ namespace RentalSys.Migrations
 
             modelBuilder.Entity("RentalSys.Models.Entities.Property", b =>
                 {
-                    b.HasOne("RentalSys.Models.ApplicationUser", null)
-                        .WithMany("Properties")
-                        .HasForeignKey("ApplicationUserId");
-
                     b.HasOne("RentalSys.Models.Entities.Category", "Category")
                         .WithMany("Properties")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("RentalSys.Models.ApplicationUser", "Owner")
+                        .WithMany("Properties")
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Category");
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("RentalSys.Models.Entities.PropertyPhoto", b =>

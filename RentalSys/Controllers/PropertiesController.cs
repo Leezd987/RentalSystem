@@ -28,12 +28,34 @@ namespace RentalSys.Controllers
             _webHostEnvironment = webHostEnvironment;
         }
 
+        private async Task<List<SelectListItem>> GetOwnerOptionsAsync(string? selectedId = null)
+        {
+            var ownerIds = await _context.UserRoles
+                .Where(ur => ur.Role != null && ur.Role.Name == "Owner")
+                .Select(ur => ur.UserId)
+                .Distinct()
+                .ToListAsync();
+
+            var owners = await _context.Users
+                .Where(u => ownerIds.Contains(u.Id))
+                .OrderBy(u => u.UserName)
+                .ToListAsync();
+
+            return owners.Select(u => new SelectListItem
+            {
+                Value = u.Id,
+                Text = $"{u.UserName} ({u.Email})",
+                Selected = u.Id == selectedId
+            }).ToList();
+        }
+
         // GET: Properties
         public async Task<IActionResult> Index()
         {
             var properties = await _context.Properties
                 .Include(p => p.Category)
                 .Include(p => p.Photos)
+                .Include(p => p.Owner)
                 .ToListAsync();
             return View(properties);
         }
@@ -46,6 +68,7 @@ namespace RentalSys.Controllers
                 var properties = await _context.Properties
                     .Include(p => p.Category)
                     .Include(p => p.Photos)
+                    .Include(p => p.Owner)
                     .ToListAsync();
 
                 if (!string.IsNullOrEmpty(term))
@@ -94,6 +117,7 @@ namespace RentalSys.Controllers
             var property = await _context.Properties
                 .Include(p => p.Category)
                 .Include(p => p.Photos)
+                .Include(p => p.Owner)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (property == null) return NotFound();
@@ -168,7 +192,7 @@ namespace RentalSys.Controllers
 
 
         // GET: Properties/Create
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
             ViewBag.Categories = _context.Categories
                 .Where(c => c.IsActive && c.ParentCategoryId == null)
@@ -178,6 +202,10 @@ namespace RentalSys.Controllers
                     Text = c.Name
                 })
                 .ToList();
+
+            var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            ViewBag.Owners = await GetOwnerOptionsAsync(currentUserId);
+
             return View();
         }
 
@@ -203,6 +231,8 @@ namespace RentalSys.Controllers
             property.Latitude = form["Latitude"];
             property.Longitude = form["Longitude"];
             property.VideoUrl = form["VideoUrl"];
+            var rawOwner = form["OwnerId"];
+            property.OwnerId = string.IsNullOrWhiteSpace(rawOwner) ? null : rawOwner.ToString().Trim();
 
             bool hasError = false;
 
@@ -318,6 +348,7 @@ namespace RentalSys.Controllers
             var property = await _context.Properties
                 .Include(p => p.Category)
                 .Include(p => p.Photos)
+                .Include(p => p.Owner)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (property == null) return NotFound();
@@ -330,6 +361,8 @@ namespace RentalSys.Controllers
                     Text = c.Name
                 })
                 .ToList();
+
+            ViewBag.Owners = await GetOwnerOptionsAsync(property.OwnerId);
 
             return View(property);
         }
@@ -360,6 +393,8 @@ namespace RentalSys.Controllers
             property.Latitude = form["Latitude"];
             property.Longitude = form["Longitude"];
             property.VideoUrl = form["VideoUrl"];
+            var rawOwner = form["OwnerId"];
+            property.OwnerId = string.IsNullOrWhiteSpace(rawOwner) ? null : rawOwner.ToString().Trim();
 
             bool hasError = false;
 

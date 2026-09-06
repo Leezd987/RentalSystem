@@ -25,6 +25,18 @@
         <dt class="col-sm-3">Category</dt>
         <dd class="col-sm-9">@Html.DisplayFor(model => model.Category.Name)</dd>
 
+        <dt class="col-sm-3">Owner</dt>
+        <dd class="col-sm-9">
+            @if (Model.Owner != null)
+            {
+                @Model.Owner.UserName <span class="text-muted">(&#64;@Model.Owner.Email)</span>
+            }
+            else
+            {
+                <span class="text-muted">Unassigned</span>
+            }
+        </dd>
+
         <dt class="col-sm-3">@Html.DisplayNameFor(model => model.Status)</dt>
         <dd class="col-sm-9">
             @if (Model.Status == PropertyStatus.Available)

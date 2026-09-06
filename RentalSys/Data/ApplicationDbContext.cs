@@ -64,6 +64,12 @@ namespace RentalSys.Data
                 .HasForeignKey(p => p.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            modelBuilder.Entity<Property>()
+                .HasOne(p => p.Owner)
+                .WithMany(u => u.Properties)
+                .HasForeignKey(p => p.OwnerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             modelBuilder.Entity<Order>()
                 .HasOne(o => o.Tenant)
                 .WithMany()

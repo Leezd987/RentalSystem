@@ -1,4 +1,5 @@
 ﻿@using RentalSys.Models.Entities
+@using Microsoft.AspNetCore.Mvc.Rendering
 @model RentalSys.Models.Entities.Property
 
 @{
@@ -61,6 +62,12 @@
                         <span asp-validation-for="Status" class="text-danger"></span>
                     </div>
                 </div>
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="control-label">Owner</label>
+                @Html.DropDownList("OwnerId", (IEnumerable<SelectListItem>)ViewBag.Owners, "-- Select Owner --", new { @class = "form-control", id = "OwnerId" })
+                <small class="text-muted">Assign this property to an owner account. (Admins can create owners in User Management.)</small>
             </div>
 
             <div class="row">

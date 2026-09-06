@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using RentalSys.Models;
 
 namespace RentalSys.Models.Entities
 {
@@ -41,6 +42,9 @@ namespace RentalSys.Models.Entities
         public Category? Category { get; set; } = null!;
 
         public string? OwnerId { get; set; }
+
+        [ForeignKey("OwnerId")]
+        public ApplicationUser? Owner { get; set; }
 
         public int TotalUnits { get; set; } = 1;
         public int AvailableUnits { get; set; } = 1;
