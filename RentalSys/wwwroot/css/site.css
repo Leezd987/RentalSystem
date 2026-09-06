@@ -23,6 +23,14 @@ body {
 
 main {
   flex: 1 0 auto;
+  padding-bottom: 2.5rem;
+}
+
+body > .container {
+  flex: 1 0 auto;
+  /* guarantee breathing room above the footer so the last button/card is
+     never flush against or covered by it */
+  margin-bottom: 1.5rem;
 }
 
 /* ============================
@@ -190,6 +198,12 @@ main {
 .badge.bg-amber {
   background-color: var(--rs-amber);
   color: #1c1c1c;
+}
+
+.badge.bg-purple {
+  background-color: #7048b3;
+  color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
 }
 
 .hero-search-card {
