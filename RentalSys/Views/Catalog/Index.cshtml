@@ -18,7 +18,7 @@
         <div class="row g-2 align-items-end">
             <div class="col-md-3">
                 <label class="form-label small text-muted mb-1">Search</label>
-                <input type="text" id="searchInput" class="form-control" placeholder="Keyword..." />
+                <input type="text" id="searchInput" class="form-control" placeholder="Keyword..." value="@(ViewBag.SearchTerm ?? "")" />
             </div>
             <div class="col-md-2">
                 <label class="form-label small text-muted mb-1">Category</label>
@@ -26,7 +26,7 @@
                     <option value="">All</option>
                     @foreach (var c in categories)
                     {
-                        <option value="@c.Id">@c.Name</option>
+                        <option value="@c.Id" selected="@(ViewBag.CategoryId?.ToString() == c.Id.ToString())">@c.Name</option>
                     }
                 </select>
             </div>
@@ -40,7 +40,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label small text-muted mb-1">Location</label>
-                <input type="text" id="locationInput" class="form-control" placeholder="Area / city..." />
+                <input type="text" id="locationInput" class="form-control" placeholder="Area / city..." value="@(ViewBag.Location ?? "")" />
             </div>
             <div class="col-md-2">
                 <label class="form-label small text-muted mb-1">Sort</label>

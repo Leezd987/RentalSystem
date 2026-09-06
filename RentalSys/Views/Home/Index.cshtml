@@ -1,8 +1,188 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@using System.Collections.Generic
+@using RentalSys.Services
+@using RentalSys.Models.ViewModels
+@{
+    ViewData["Title"] = "Home";
+    var featured = (List<PropertyCardDto>)ViewBag.Featured;
+    var topRated = (List<PropertyCardDto>)ViewBag.TopRated;
+    var categories = (List<CategoryTileDto>)ViewBag.Categories;
+    var stats = ViewBag.Stats as dynamic;
+    var isAuth = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="hero full-bleed py-5 mb-5">
+    <div class="container">
+        <div class="row justify-content-center text-center">
+            <div class="col-lg-8">
+                <span class="badge bg-amber px-3 py-2 rounded-pill mb-3">
+                    <i class="bi bi-house-heart"></i> Malaysia's rental marketplace
+                </span>
+                <h1 class="display-4 fw-bold mb-3">
+                    Find Your Perfect <span class="text-amber">Stay</span>
+                </h1>
+                <p class="lead opacity-75 mb-4">
+                    Browse verified properties, compare prices and book your next vacation or business stay in minutes.
+                </p>
+            </div>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+                <div class="card border-0 shadow hero-search-card">
+                    <div class="card-body p-3 p-md-4">
+                        <form method="get" action="/Catalog">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-muted mb-1">What are you looking for?</label>
+                                    <input type="text" name="search" class="form-control form-control-lg" placeholder="Villa, apartment, resort..." />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Where?</label>
+                                    <input type="text" name="location" class="form-control form-control-lg" placeholder="City / area" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold text-muted mb-1">Category</label>
+                                    <select name="categoryId" class="form-select form-select-lg">
+                                        <option value="">All categories</option>
+                                        @foreach (var c in categories)
+                                        {
+                                            <option value="@c.Id">@c.Name</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-2 d-grid">
+                                    <button class="btn btn-amber btn-lg">
+                                        <i class="bi bi-search"></i> Search
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (stats != null)
+        {
+            <div class="row justify-content-center text-center mt-4 g-3">
+                <div class="col-4 col-md-2">
+                    <div class="stat-number">@stats.Properties</div>
+                    <div class="stat-label">Properties</div>
+                </div>
+                <div class="col-4 col-md-2">
+                    <div class="stat-number">@stats.Categories</div>
+                    <div class="stat-label">Categories</div>
+                </div>
+                <div class="col-4 col-md-2">
+                    <div class="stat-number">@stats.Reviews</div>
+                    <div class="stat-label">Guest Reviews</div>
+                </div>
+            </div>
+        }
+    </div>
 </div>
+
+@if (categories.Count > 0)
+{
+    <section class="mb-5">
+        <div class="d-flex flex-wrap align-items-end justify-content-between mb-3">
+            <div>
+                <h2 class="h4 fw-bold mb-0">Browse by Category</h2>
+                <p class="text-muted small mb-0">Pick a category to start exploring.</p>
+            </div>
+            <a asp-controller="Catalog" asp-action="Index" class="text-decoration-none fw-semibold">
+                View all <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-3">
+            @foreach (var c in categories)
+            {
+                <a asp-controller="Catalog" asp-action="Index" asp-route-categoryId="@c.Id" class="text-decoration-none">
+                    <div class="card h-100 category-tile shadow-sm">
+                        <div class="card-body text-center py-4">
+                            <i class="bi @(c.Icon ?? "bi-house-door") category-icon d-block mb-2"></i>
+                            <div class="fw-semibold">@c.Name</div>
+                            <div class="small text-muted">@c.PropertyCount property@(c.PropertyCount == 1 ? "" : "s")</div>
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+@if (featured.Count > 0)
+{
+    <section class="mb-5">
+        <div class="d-flex flex-wrap align-items-end justify-content-between mb-3">
+            <div>
+                <h2 class="h4 fw-bold mb-0"><i class="bi bi-star-fill section-icon"></i> Featured Properties</h2>
+                <p class="text-muted small mb-0">Hand-picked stays our team recommends.</p>
+            </div>
+            <a asp-controller="Catalog" asp-action="Index" class="text-decoration-none fw-semibold">
+                View all <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            @foreach (var item in featured)
+            {
+                <partial name="~/Views/Catalog/_PropertyCardPartial.cshtml" model="item" />
+            }
+        </div>
+    </section>
+}
+
+@if (topRated.Count > 0)
+{
+    <section class="mb-5">
+        <div class="d-flex flex-wrap align-items-end justify-content-between mb-3">
+            <div>
+                <h2 class="h4 fw-bold mb-0"><i class="bi bi-trophy section-icon"></i> Top Rated Properties</h2>
+                <p class="text-muted small mb-0">Highest rated stays by our guests.</p>
+            </div>
+            <a asp-controller="Catalog" asp-action="Index" class="text-decoration-none fw-semibold">
+                View all <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            @foreach (var item in topRated)
+            {
+                <partial name="~/Views/Catalog/_PropertyCardPartial.cshtml" model="item" />
+            }
+        </div>
+    </section>
+}
+
+<section class="rounded-4 bg-primary text-white p-4 p-md-5 my-5 cta-band">
+    <div class="row align-items-center g-4">
+        <div class="col-md-8">
+            <h2 class="h3 fw-bold mb-1">Are you a property owner?</h2>
+            <p class="mb-0 opacity-75">List your property on RentalSys and start receiving bookings today.</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            @if (isAuth)
+            {
+                <a asp-controller="Properties" asp-action="Create" class="btn btn-amber btn-lg">Add a Property</a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Register" class="btn btn-amber btn-lg">Get Started</a>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $(document).off('click', '.add-to-cart').on('click', '.add-to-cart', function () {
+                const id = Number($(this).data('propertyId'));
+                RentalCatalog.addToCart(id);
+            });
+
+            $(document).off('click', '.wishlist-toggle').on('click', '.wishlist-toggle', function () {
+                RentalCatalog.toggleWishlist(Number($(this).data('propertyId')), this);
+            });
+        });
+    </script>
+}

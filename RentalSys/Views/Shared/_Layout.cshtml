@@ -16,7 +16,7 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-sm navbar-dark bg-primary shadow-sm mb-4">
             <div class="container-fluid">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">RentalSys</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
@@ -98,9 +98,18 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
+    <footer class="footer py-4">
         <div class="container">
-            &copy; 2026 - RentalSys - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <div class="row g-3 align-items-center">
+                <div class="col-md-6">
+                    <span class="fw-bold text-white">RentalSys</span>
+                    <span class="ms-2 small">&copy; 2026 RentalSys. All rights reserved.</span>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <a asp-area="" asp-controller="Home" asp-action="Privacy" class="me-3">Privacy</a>
+                    <a asp-area="" asp-controller="Catalog" asp-action="Index">Browse Properties</a>
+                </div>
+            </div>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

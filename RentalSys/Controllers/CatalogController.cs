@@ -38,7 +38,7 @@ namespace RentalSys.Controllers
         private string UA => Request.Headers.UserAgent.ToString();
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? search, int? categoryId, string? location)
         {
             ViewBag.Categories = await _context.Categories
                 .Where(c => c.IsActive)
@@ -50,10 +50,13 @@ namespace RentalSys.Controllers
             ViewBag.RecentViewed = await _catalogService.GetByIdsAsync(GetRecentViewedIds());
             ViewBag.WishlistedIds = await GetWishlistedIdsAsync();
 
-            var (items, totalCount) = await _catalogService.SearchAsync(null, null, null, null, null, null, 1, 8);
+            var (items, totalCount) = await _catalogService.SearchAsync(search, categoryId, null, null, location, null, 1, 8);
             ViewBag.InitialItems = items;
             ViewBag.InitialTotal = totalCount;
             ViewBag.InitialPages = (int)Math.Ceiling(totalCount / (double)8);
+            ViewBag.SearchTerm = search;
+            ViewBag.CategoryId = categoryId;
+            ViewBag.Location = location;
 
             return View();
         }
