@@ -274,13 +274,25 @@
                                     {
                                         <span class="badge bg-success">Primary</span>
                                     }
-                                    <a asp-action="DeletePhoto" asp-route-id="@photo.Id" class="btn btn-sm btn-danger">Remove</a>
+                                    <button type="button" class="btn btn-sm btn-danger" onclick="removePhoto(@photo.Id)">Remove</button>
                                 </div>
                             </div>
                         </div>
                     }
                 </div>
             }
+
+            <script>
+                function removePhoto(id) {
+                    if (!confirm('Remove this photo?')) return;
+                    fetch('/Properties/DeletePhoto/' + id, { method: 'POST' })
+                        .then(function (r) {
+                            if (r.ok) { location.reload(); }
+                            else { alert('Failed to remove photo'); }
+                        })
+                        .catch(function () { alert('Failed to remove photo'); });
+                }
+            </script>
 
             <!-- Location Picker with OpenStreetMap -->
             <div class="form-group mb-3">
