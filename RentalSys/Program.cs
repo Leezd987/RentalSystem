@@ -147,14 +147,16 @@ namespace RentalSys
 
             var ownerRole = await context.Roles.FirstAsync(r => r.Name == "Owner");
             var tenantRole = await context.Roles.FirstAsync(r => r.Name == "Tenant");
-            var adminRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == "Admin");
+            var adminRole = await context.Roles.FirstAsync(r => r.Name == "Admin");
 
             // ---- Users ----
             // System admins
-            await EnsureUserAsync(context, passwordHasher, "admin", "admin@rentalsys.com", "Admin@123",
+            var admin = await EnsureUserAsync(context, passwordHasher, "admin", "admin@rentalsys.com", "Admin@123",
                 "System", "Administrator", "Admin", null);
-            await EnsureUserAsync(context, passwordHasher, "testadmin", "testadmin@rentalsys.com", "TestAdmin@123",
+            await EnsureUserRoleAsync(context, admin, adminRole);
+            var testAdmin = await EnsureUserAsync(context, passwordHasher, "testadmin", "testadmin@rentalsys.com", "TestAdmin@123",
                 "Test", "Admin", "Admin", null);
+            await EnsureUserRoleAsync(context, testAdmin, adminRole);
 
             // Demo owner + tenants (all confirmed so login is unblocked and email not required)
             var owner = await EnsureUserAsync(context, passwordHasher, "owner", DemoOwnerEmail, DemoOwnerPassword,
