@@ -28,7 +28,7 @@ namespace RentalSys.Models.Entities
         public decimal Amount { get; set; }
 
         [StringLength(10)]
-        public string Currency { get; set; } = "usd";
+        public string Currency { get; set; } = "myr";
 
         [StringLength(200)]
         public string? StripePaymentIntentId { get; set; }

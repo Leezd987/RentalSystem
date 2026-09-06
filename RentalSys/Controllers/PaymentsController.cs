@@ -42,7 +42,7 @@ namespace RentalSys.Controllers
             }
 
             var result = await _stripeService.CreatePaymentIntentAsync(
-                order.TotalAmount, "usd", $"RentalSys Order #{order.OrderNumber}", order.Id);
+                 order.TotalAmount, "myr", $"RentalSys Order #{order.OrderNumber}", order.Id);
 
             order.StripePaymentIntentId = result.PaymentIntentId;
             await _context.SaveChangesAsync();
@@ -51,7 +51,7 @@ namespace RentalSys.Controllers
             {
                 OrderId = order.Id,
                 Amount = order.TotalAmount,
-                Currency = "usd",
+                Currency = "myr",
                 StripePaymentIntentId = result.PaymentIntentId,
                 Status = PaymentTransactionStatus.Pending,
                 CreatedAt = DateTime.UtcNow

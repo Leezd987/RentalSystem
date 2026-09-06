@@ -7,6 +7,7 @@ using RentalSys.Models;
 using RentalSys.Models.Entities;
 using RentalSys.Services;
 using QuestPDF.Infrastructure;
+using System.Globalization;
 
 namespace RentalSys
 {
@@ -15,6 +16,13 @@ namespace RentalSys
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+
+            // Display all money values as RM instead of the server's default $ (Malaysia locale).
+            // Applies process-wide to every .ToString("C") call, including any your teammates use for Cart/Catalog prices.
+            var currencyCulture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            currencyCulture.NumberFormat.CurrencySymbol = "RM ";
+            CultureInfo.DefaultThreadCurrentCulture = currencyCulture;
+            CultureInfo.DefaultThreadCurrentUICulture = currencyCulture;
 
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
