@@ -236,12 +236,27 @@ namespace RentalSys.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var category = await _context.Categories.FindAsync(id);
-            if (category != null)
+            var category = await _context.Categories
+                .Include(c => c.SubCategories)
+                .Include(c => c.Properties)
+                .FirstOrDefaultAsync(c => c.Id == id);
+
+            if (category == null) return RedirectToAction(nameof(Index));
+            if (await _context.Properties.AnyAsync(p => p.CategoryId == id))
             {
-                _context.Categories.Remove(category);
-                await _context.SaveChangesAsync();
+                TempData["Error"] = $"Category \"{category.Name}\" cannot be deleted because it still has properties assigned to it. Reassign or delete its properties first.";
+                return RedirectToAction(nameof(Index));
             }
+            if (await _context.Categories.AnyAsync(c => c.ParentCategoryId == id))
+            {
+                TempData["Error"] = $"Category \"{category.Name}\" cannot be deleted because it has sub-categories. Delete or reassign its sub-categories first.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            _context.Categories.Remove(category);
+            await _context.SaveChangesAsync();
+
+            TempData["Message"] = $"Category \"{category.Name}\" deleted.";
             return RedirectToAction(nameof(Index));
         }
 

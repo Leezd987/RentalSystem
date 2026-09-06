@@ -6,6 +6,15 @@
 
 <h1>Categories</h1>
 
+@if (TempData["Error"] is string catErr)
+{
+    <div class="alert alert-danger">@catErr</div>
+}
+@if (TempData["Message"] is string catMsg)
+{
+    <div class="alert alert-success">@catMsg</div>
+}
+
 <p>
     <a asp-action="Create" class="btn btn-primary">Create New</a>
 </p>
