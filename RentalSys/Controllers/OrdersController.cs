@@ -16,6 +16,7 @@ namespace RentalSys.Controllers
         private readonly IConfiguration _configuration;
         private readonly IReceiptPdfService _receiptPdfService;
         private readonly ICartService _cartService;
+        private readonly IAuditService _auditService;
 
         public OrdersController(
             ApplicationDbContext context,
@@ -23,7 +24,8 @@ namespace RentalSys.Controllers
             IOrderService orderService,
             IConfiguration configuration,
             IReceiptPdfService receiptPdfService,
-            ICartService cartService)
+            ICartService cartService,
+            IAuditService auditService)
         {
             _context = context;
             _currentUser = currentUser;
@@ -31,7 +33,11 @@ namespace RentalSys.Controllers
             _configuration = configuration;
             _receiptPdfService = receiptPdfService;
             _cartService = cartService;
+            _auditService = auditService;
         }
+
+        private string Ip => HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        private string UA => Request.Headers.UserAgent.ToString();
 
         public async Task<IActionResult> Index()
         {
@@ -119,6 +125,7 @@ namespace RentalSys.Controllers
             }
 
             await _cartService.RemoveBookedItemAsync(HttpContext, propertyId, startDate, endDate);
+            await _auditService.LogAsync(userId, "Booking Created", $"Order {order.OrderNumber} for property {propertyId} ({startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd} x{units})", Ip, UA);
 
             return RedirectToAction(nameof(Details), new { id = order.Id });
         }
@@ -129,6 +136,11 @@ namespace RentalSys.Controllers
         {
             var userId = _currentUser.GetCurrentUserId();
             var success = await _orderService.CancelOrderAsync(id, userId, string.IsNullOrWhiteSpace(reason) ? "Cancelled by tenant." : reason);
+
+            if (success)
+            {
+                await _auditService.LogAsync(userId, "Booking Cancelled", $"Order {id} cancelled: {reason}", Ip, UA);
+            }
 
             TempData[success ? "Message" : "Error"] = success
                 ? "Your booking has been cancelled."

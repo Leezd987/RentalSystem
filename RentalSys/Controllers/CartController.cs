@@ -59,6 +59,13 @@ namespace RentalSys.Controllers
         {
             var (success, error) = await _cartService.UpdateItemAsync(HttpContext, itemId, units, startDate, endDate);
             var count = await _cartService.GetCartCountAsync(HttpContext);
+
+            if (success)
+            {
+                var userId = User.Identity?.IsAuthenticated == true ? _currentUser.GetCurrentUserId() : null;
+                await _auditService.LogAsync(userId, "Cart Item Updated", $"Cart item {itemId} -> {startDate:yyyy-MM-dd} to {endDate:yyyy-MM-dd} x{units}", Ip, UA);
+            }
+
             return success
                 ? Json(new { success = true, count })
                 : Json(new { success = false, error });
@@ -70,6 +77,13 @@ namespace RentalSys.Controllers
         {
             var removed = await _cartService.RemoveItemAsync(HttpContext, itemId);
             var count = await _cartService.GetCartCountAsync(HttpContext);
+
+            if (removed)
+            {
+                var userId = User.Identity?.IsAuthenticated == true ? _currentUser.GetCurrentUserId() : null;
+                await _auditService.LogAsync(userId, "Cart Item Removed", $"Cart item {itemId}", Ip, UA);
+            }
+
             return Json(new { success = removed, count });
         }
 
@@ -79,6 +93,13 @@ namespace RentalSys.Controllers
         {
             var updated = await _cartService.SetSavedForLaterAsync(HttpContext, itemId, saved);
             var count = await _cartService.GetCartCountAsync(HttpContext);
+
+            if (updated)
+            {
+                var userId = User.Identity?.IsAuthenticated == true ? _currentUser.GetCurrentUserId() : null;
+                await _auditService.LogAsync(userId, saved ? "Cart Item Saved For Later" : "Cart Item Moved To Cart", $"Cart item {itemId}", Ip, UA);
+            }
+
             return Json(new { success = updated, count });
         }
 
