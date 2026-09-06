@@ -25,6 +25,8 @@
     <div class="alert alert-danger">@errMsg</div>
 }
 
+@Html.AntiForgeryToken()
+
 @if (activeItems.Count == 0 && savedItems.Count == 0)
 {
     <div class="text-center text-muted py-5">

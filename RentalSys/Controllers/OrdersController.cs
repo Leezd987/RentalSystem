@@ -15,19 +15,22 @@ namespace RentalSys.Controllers
         private readonly IOrderService _orderService;
         private readonly IConfiguration _configuration;
         private readonly IReceiptPdfService _receiptPdfService;
+        private readonly ICartService _cartService;
 
         public OrdersController(
             ApplicationDbContext context,
             ICurrentUserService currentUser,
             IOrderService orderService,
             IConfiguration configuration,
-            IReceiptPdfService receiptPdfService)
+            IReceiptPdfService receiptPdfService,
+            ICartService cartService)
         {
             _context = context;
             _currentUser = currentUser;
             _orderService = orderService;
             _configuration = configuration;
             _receiptPdfService = receiptPdfService;
+            _cartService = cartService;
         }
 
         public async Task<IActionResult> Index()
@@ -114,6 +117,8 @@ namespace RentalSys.Controllers
                     .ToListAsync();
                 return View();
             }
+
+            await _cartService.RemoveBookedItemAsync(HttpContext, propertyId, startDate, endDate);
 
             return RedirectToAction(nameof(Details), new { id = order.Id });
         }

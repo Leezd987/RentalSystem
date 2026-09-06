@@ -12,6 +12,7 @@ namespace RentalSys.Services
         Task<(bool Success, string? ErrorMessage)> AddItemAsync(HttpContext httpContext, string? userId, int propertyId, DateTime startDate, DateTime endDate, int units, string? notes);
         Task<(bool Success, string? ErrorMessage)> UpdateItemAsync(HttpContext httpContext, int itemId, int? units, DateTime? startDate, DateTime? endDate);
         Task<bool> RemoveItemAsync(HttpContext httpContext, int itemId);
+        Task<bool> RemoveBookedItemAsync(HttpContext httpContext, int propertyId, DateTime startDate, DateTime endDate);
         Task<bool> SetSavedForLaterAsync(HttpContext httpContext, int itemId, bool saved);
         Task ClearExpiredAsync(HttpContext httpContext);
     }
@@ -175,6 +176,25 @@ namespace RentalSys.Services
             if (item == null) return false;
 
             _context.CartItems.Remove(item);
+            await _context.SaveChangesAsync();
+            await RefreshCountAsync(httpContext, sessionId);
+            return true;
+        }
+
+        public async Task<bool> RemoveBookedItemAsync(HttpContext httpContext, int propertyId, DateTime startDate, DateTime endDate)
+        {
+            var sessionId = GetOrCreateSessionId(httpContext);
+            var items = await _context.CartItems
+                .Where(c => c.SessionId == sessionId &&
+                            !c.IsSavedForLater &&
+                            c.PropertyId == propertyId &&
+                            c.StartDate.Date == startDate.Date &&
+                            c.EndDate.Date == endDate.Date)
+                .ToListAsync();
+
+            if (items.Count == 0) return false;
+
+            _context.CartItems.RemoveRange(items);
             await _context.SaveChangesAsync();
             await RefreshCountAsync(httpContext, sessionId);
             return true;
