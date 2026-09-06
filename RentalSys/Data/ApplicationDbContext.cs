@@ -36,6 +36,12 @@ namespace RentalSys.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            // Relationships, keys and required/string-length constraints are declared with
+            // data annotations on the entity classes (see Models/Entities). Fluent API is
+            // used below ONLY where annotations cannot express the rule:
+            //   - filtered unique indexes (Email / UserName)
+            //   - delete behaviors that differ from the EF defaults
+
             modelBuilder.Entity<ApplicationUser>()
                 .HasIndex(u => u.Email)
                 .IsUnique()
@@ -45,16 +51,6 @@ namespace RentalSys.Data
                 .HasIndex(u => u.UserName)
                 .IsUnique()
                 .HasFilter("[UserName] != ''");
-
-            modelBuilder.Entity<ApplicationUserRole>()
-                .HasOne(ur => ur.User)
-                .WithMany(u => u.UserRoles)
-                .HasForeignKey(ur => ur.UserId);
-
-            modelBuilder.Entity<ApplicationUserRole>()
-                .HasOne(ur => ur.Role)
-                .WithMany()
-                .HasForeignKey(ur => ur.RoleId);
 
             modelBuilder.Entity<Category>()
                 .HasOne(c => c.ParentCategory)
@@ -67,12 +63,6 @@ namespace RentalSys.Data
                 .WithMany(c => c.Properties)
                 .HasForeignKey(p => p.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
-
-            modelBuilder.Entity<PropertyPhoto>()
-                .HasOne(pp => pp.Property)
-                .WithMany(p => p.Photos)
-                .HasForeignKey(pp => pp.PropertyId)
-                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<Order>()
                 .HasOne(o => o.Tenant)
@@ -99,22 +89,10 @@ namespace RentalSys.Data
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<OrderStatusHistory>()
-                .HasOne(h => h.Order)
-                .WithMany(o => o.StatusHistory)
-                .HasForeignKey(h => h.OrderId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            modelBuilder.Entity<OrderStatusHistory>()
                 .HasOne(h => h.ChangedByUser)
                 .WithMany()
                 .HasForeignKey(h => h.ChangedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
-
-            modelBuilder.Entity<Payment>()
-                .HasOne(p => p.Order)
-                .WithMany(o => o.Payments)
-                .HasForeignKey(p => p.OrderId)
-                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<AuditLog>()
                 .HasOne(a => a.User)
@@ -128,47 +106,11 @@ namespace RentalSys.Data
                 .HasForeignKey(l => l.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            modelBuilder.Entity<PasswordHistory>()
-                .HasOne(p => p.User)
-                .WithMany()
-                .HasForeignKey(p => p.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            modelBuilder.Entity<CartItem>()
-                .HasOne(c => c.Property)
-                .WithMany()
-                .HasForeignKey(c => c.PropertyId)
-                .OnDelete(DeleteBehavior.Cascade);
-
             modelBuilder.Entity<CartItem>()
                 .HasOne(c => c.User)
                 .WithMany()
                 .HasForeignKey(c => c.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
-
-            modelBuilder.Entity<WishlistItem>()
-                .HasOne(w => w.User)
-                .WithMany(u => u.WishlistItems)
-                .HasForeignKey(w => w.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            modelBuilder.Entity<WishlistItem>()
-                .HasOne(w => w.Property)
-                .WithMany()
-                .HasForeignKey(w => w.PropertyId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            modelBuilder.Entity<Review>()
-                .HasOne(r => r.Property)
-                .WithMany(p => p.Reviews)
-                .HasForeignKey(r => r.PropertyId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            modelBuilder.Entity<Review>()
-                .HasOne(r => r.User)
-                .WithMany()
-                .HasForeignKey(r => r.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }
