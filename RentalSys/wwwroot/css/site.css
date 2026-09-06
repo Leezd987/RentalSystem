@@ -21,8 +21,8 @@ body {
 }
 
 main {
-    flex: 1 0 auto;
-    padding-bottom: 4rem;
+  flex: 1 0 auto;
+  padding-bottom: 2.5rem;
 }
 
 body > .container {

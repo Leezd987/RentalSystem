@@ -10,6 +10,8 @@ using System.Drawing.Imaging;
 using CsvHelper;
 using System.Globalization;
 using System.Text;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
 using Microsoft.AspNetCore.Authorization;
 
 namespace RentalSys.Controllers
@@ -31,6 +33,7 @@ namespace RentalSys.Controllers
         {
             var properties = await _context.Properties
                 .Include(p => p.Category)
+                .Include(p => p.Photos)
                 .ToListAsync();
             return View(properties);
         }
@@ -42,6 +45,7 @@ namespace RentalSys.Controllers
             {
                 var properties = await _context.Properties
                     .Include(p => p.Category)
+                    .Include(p => p.Photos)
                     .ToListAsync();
 
                 if (!string.IsNullOrEmpty(term))
@@ -89,6 +93,7 @@ namespace RentalSys.Controllers
 
             var property = await _context.Properties
                 .Include(p => p.Category)
+                .Include(p => p.Photos)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (property == null) return NotFound();
@@ -103,6 +108,7 @@ namespace RentalSys.Controllers
 
             var property = await _context.Properties
                 .Include(p => p.Category)
+                .Include(p => p.Photos)
                 .FirstOrDefaultAsync(p => p.Id == id);
 
             if (property == null) return NotFound();
@@ -258,6 +264,49 @@ namespace RentalSys.Controllers
             _context.Add(property);
             await _context.SaveChangesAsync();
 
+            // ========================================
+            // STEP 2: SAVE PHOTOS (MUST USE property.Id)
+            // ========================================
+            var files = Request.Form.Files;
+            if (files != null && files.Any())
+            {
+                int order = 0;
+                foreach (var photo in files)
+                {
+                    if (photo.Length > 0)
+                    {
+                        var fileName = Guid.NewGuid().ToString() + Path.GetExtension(photo.FileName);
+                        var uploadDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/properties");
+
+                        if (!Directory.Exists(uploadDir))
+                        {
+                            Directory.CreateDirectory(uploadDir);
+                        }
+
+                        var filePath = Path.Combine(uploadDir, fileName);
+
+                        using (var stream = new FileStream(filePath, FileMode.Create))
+                        {
+                            await photo.CopyToAsync(stream);
+                        }
+
+                        var propertyPhoto = new PropertyPhoto
+                        {
+                            PropertyId = property.Id,  // ← THIS IS THE FIX
+                            ImageUrl = "/images/properties/" + fileName,
+                            ThumbnailUrl = "/images/properties/" + fileName,
+                            IsPrimary = order == 0,
+                            DisplayOrder = order,
+                            UploadedAt = DateTime.UtcNow
+                        };
+
+                        _context.PropertyPhotos.Add(propertyPhoto);
+                        order++;
+                    }
+                }
+                await _context.SaveChangesAsync();
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -267,8 +316,9 @@ namespace RentalSys.Controllers
             if (id == null) return NotFound();
 
             var property = await _context.Properties
-            .Include(p => p.Category)
-            .FirstOrDefaultAsync(m => m.Id == id);
+                .Include(p => p.Category)
+                .Include(p => p.Photos)
+                .FirstOrDefaultAsync(m => m.Id == id);
 
             if (property == null) return NotFound();
 
@@ -290,6 +340,7 @@ namespace RentalSys.Controllers
         public async Task<IActionResult> Edit(int id, IFormCollection form)
         {
             var property = await _context.Properties
+                .Include(p => p.Photos)
                 .FirstOrDefaultAsync(p => p.Id == id);
 
             if (property == null) return NotFound();
@@ -363,6 +414,49 @@ namespace RentalSys.Controllers
 
             property.UpdatedAt = DateTime.UtcNow;
 
+            // ========================================
+            // PHOTO UPLOAD
+            // ========================================
+            var files = Request.Form.Files;
+            if (files != null && files.Any())
+            {
+                int order = property.Photos?.Count ?? 0;
+                foreach (var photo in files)
+                {
+                    if (photo.Length > 0)
+                    {
+                        var fileName = Guid.NewGuid().ToString() + Path.GetExtension(photo.FileName);
+                        var uploadDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/properties");
+
+                        if (!Directory.Exists(uploadDir))
+                        {
+                            Directory.CreateDirectory(uploadDir);
+                        }
+
+                        var filePath = Path.Combine(uploadDir, fileName);
+
+                        using (var stream = new FileStream(filePath, FileMode.Create))
+                        {
+                            await photo.CopyToAsync(stream);
+                        }
+
+                        var propertyPhoto = new PropertyPhoto
+                        {
+                            PropertyId = property.Id,
+                            ImageUrl = "/images/properties/" + fileName,
+                            ThumbnailUrl = "/images/properties/" + fileName,
+                            IsPrimary = order == 0 && !property.Photos.Any(),
+                            DisplayOrder = order,
+                            UploadedAt = DateTime.UtcNow
+                        };
+
+                        _context.PropertyPhotos.Add(propertyPhoto);
+                        order++;
+                    }
+                }
+                await _context.SaveChangesAsync();
+            }
+
             _context.Update(property);
             await _context.SaveChangesAsync();
 
@@ -376,6 +470,7 @@ namespace RentalSys.Controllers
 
             var property = await _context.Properties
                 .Include(p => p.Category)
+                .Include(p => p.Photos)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (property == null) return NotFound();
@@ -395,6 +490,49 @@ namespace RentalSys.Controllers
                 await _context.SaveChangesAsync();
             }
             return RedirectToAction(nameof(Index));
+        }
+
+        // POST: Delete Photo
+        [HttpPost]
+        public async Task<IActionResult> DeletePhoto(int id)
+        {
+            var photo = await _context.PropertyPhotos.FindAsync(id);
+            if (photo == null) return NotFound();
+
+            var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", photo.ImageUrl.TrimStart('/'));
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
+
+            _context.PropertyPhotos.Remove(photo);
+            await _context.SaveChangesAsync();
+            return RedirectToAction("Edit", new { id = photo.PropertyId });
+        }
+
+        // POST: Rotate Photo
+        [HttpPost]
+        public async Task<IActionResult> RotatePhoto(int id, int degrees)
+        {
+            var photo = await _context.PropertyPhotos.FindAsync(id);
+            if (photo == null) return NotFound();
+
+            var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", photo.ImageUrl.TrimStart('/'));
+            if (!System.IO.File.Exists(filePath)) return NotFound();
+
+            try
+            {
+                using (var image = await SixLabors.ImageSharp.Image.LoadAsync(filePath))
+                {
+                    image.Mutate(x => x.Rotate(degrees));
+                    await image.SaveAsync(filePath);
+                }
+                return Ok();
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
         }
 
         // GET: Generate QR Code - Shows in Details
