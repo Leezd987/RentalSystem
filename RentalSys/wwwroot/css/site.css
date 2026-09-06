@@ -18,7 +18,6 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
 }
 
 main {
@@ -30,7 +29,7 @@ body > .container {
   flex: 1 0 auto;
   /* guarantee breathing room above the footer so the last button/card is
      never flush against or covered by it */
-  margin-bottom: 1.5rem;
+  margin-bottom: 2.5rem;
 }
 
 /* ============================
@@ -189,6 +188,8 @@ body > .container {
 .hero {
   background: linear-gradient(135deg, var(--rs-navy-dark) 0%, var(--rs-navy) 55%, #1f4d6e 100%);
   color: #ffffff;
+  /* offset the navbar's mb-4 so the hero meets it with no gap */
+  margin-top: -1.5rem;
 }
 
 .text-amber {
