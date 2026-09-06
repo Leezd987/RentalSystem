@@ -421,6 +421,7 @@ namespace RentalSys.Controllers
             if (files != null && files.Any())
             {
                 int order = property.Photos?.Count ?? 0;
+                bool firstNew = true;
                 foreach (var photo in files)
                 {
                     if (photo.Length > 0)
@@ -440,18 +441,28 @@ namespace RentalSys.Controllers
                             await photo.CopyToAsync(stream);
                         }
 
+                        if (firstNew)
+                        {
+                            var currentPrimary = property.Photos?.FirstOrDefault(p => p.IsPrimary);
+                            if (currentPrimary != null)
+                            {
+                                currentPrimary.IsPrimary = false;
+                            }
+                        }
+
                         var propertyPhoto = new PropertyPhoto
                         {
                             PropertyId = property.Id,
                             ImageUrl = "/images/properties/" + fileName,
                             ThumbnailUrl = "/images/properties/" + fileName,
-                            IsPrimary = order == 0 && !property.Photos.Any(),
+                            IsPrimary = firstNew,
                             DisplayOrder = order,
                             UploadedAt = DateTime.UtcNow
                         };
 
                         _context.PropertyPhotos.Add(propertyPhoto);
                         order++;
+                        firstNew = false;
                     }
                 }
                 await _context.SaveChangesAsync();
