@@ -213,8 +213,9 @@
 
                     // File input change
                     fileInput.addEventListener('change', function(e) {
-                        addFiles(e.target.files);
+                        const picked = e.target.files;
                         fileInput.value = '';
+                        addFiles(picked);
                     });
 
                     function addFiles(newFiles) {
