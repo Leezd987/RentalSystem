@@ -102,7 +102,7 @@
                         <div class="card-body text-center py-4">
                             <i class="bi @(c.Icon ?? "bi-house-door") category-icon d-block mb-2"></i>
                             <div class="fw-semibold">@c.Name</div>
-                            <div class="small text-muted">@c.PropertyCount property@(c.PropertyCount == 1 ? "" : "s")</div>
+                            <div class="small text-muted">@c.PropertyCount @(c.PropertyCount == 1 ? "property" : "properties")</div>
                         </div>
                     </div>
                 </a>
