@@ -12,7 +12,7 @@ namespace RentalSys.Models.Entities
         public int PropertyId { get; set; }
 
         [ForeignKey("PropertyId")]
-        public Property Property { get; set; } = new Property();  // ✅ Initialized
+        public Property? Property { get; set; } = null!;
 
         [Required]
         public string ImageUrl { get; set; } = string.Empty;  // ✅ Added default value
